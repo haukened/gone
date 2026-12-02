@@ -6,7 +6,7 @@
 
 # ----------- Builder Stage -----------
 # Build on the native platform and cross-compile; CGO is disabled so no target toolchain is needed.
-FROM --platform=$BUILDPLATFORM dhi.io/golang:1.27-debian13-dev@sha256:776023be6bf046b08228674d7b8253acbc08e29caa67d77c844863fe40908e06 AS builder
+FROM --platform=$BUILDPLATFORM dhi.io/golang:1.27-debian13-dev@sha256:9a8a57d2e4e8b8539d502f819a8fd9d2827b2fe9da344b0d9a10ecff708165cf AS builder
 
 ARG MINIFY_VERSION=v2.24.17
 
@@ -49,7 +49,7 @@ RUN mkdir -p /app/data
 
 # ----------- Final Stage -----------
 # Distroless static runtime: CA certs, tzdata and a nonroot (65532) user only. No shell or package manager.
-FROM dhi.io/static:20250419-debian13@sha256:1295ce0b300e0972ee6034f75f2161a629c12d760526f2e029528416dec2f96e
+FROM dhi.io/static:20250419-debian13@sha256:a8b4393a4c9022a9cd165ccb713bb5bb9cd6c847e5e93015c9b37c82cd6ef83c
 
 COPY --from=builder --chown=65532:65532 /app/data /data
 COPY --from=builder --chown=0:0 --chmod=0555 /app/bin/goned /usr/local/bin/goned
