@@ -10,3 +10,8 @@ reason = "golang.org/x/crypto/openpgp is deprecated with no fix in any version. 
 id = "GO-2026-6905"
 ignoreUntil = 2027-05-06
 reason = "github.com/blakesmith/ar has no fix in any version. The panic is in Reader.Read on a malformed archive; nfpm only writes .deb files with ar.NewWriter (deb/deb.go) and never reads one, and govulncheck -mode=binary on the built nfpm finds nothing called. It is a CI-only packaging tool, not shipped."
+
+[[IgnoredVulns]]
+id = "GHSA-8r27-mm5g-38ww"
+ignoreUntil = 2027-06-06
+reason = "Same negative-size Reader.Read panic as GO-2026-6905 above, published separately as a GHSA. github.com/blakesmith/ar has no fix in any version. nfpm v2.48.0 only writes .deb files with ar.NewWriter (deb/deb.go:141); ar.NewReader appears only in its _test.go files, and govulncheck -mode=binary on the built nfpm finds nothing called. It is a CI-only packaging tool, not shipped."
