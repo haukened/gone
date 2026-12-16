@@ -6,7 +6,7 @@
 
 # ----------- Builder Stage -----------
 # Build on the native platform and cross-compile; CGO is disabled so no target toolchain is needed.
-FROM --platform=$BUILDPLATFORM dhi.io/golang:1.27-debian13-dev@sha256:7f1c304b58c41aa3264ac7c0ddb4fea0f656b732e2ae9a3857d4bc68b1aa0e8a AS builder
+FROM --platform=$BUILDPLATFORM dhi.io/golang:1.27-debian13-dev@sha256:7ca78e27db499f0b71ebe18d1d6fb76be88ab95033b14b0a986f6d84ee59a611 AS builder
 
 ARG MINIFY_VERSION=v2.24.17
 
