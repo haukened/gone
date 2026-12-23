@@ -47,13 +47,13 @@ jobs:
           check-latest: true
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: ${{ env.GOLANGCI_LINT_VERSION }}
           args: ./...
 
       - name: Run golangci-lint (dev tags)
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: ${{ env.GOLANGCI_LINT_VERSION }}
           args: --build-tags dev ./...
@@ -112,7 +112,7 @@ jobs:
         run: $HOME/go/bin/task prod
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # zizmor: ignore[cache-poisoning] job never runs on tags; release jobs use no cache
           node-version: ${{ env.NODE_VERSION }}
@@ -228,7 +228,7 @@ jobs:
         run: $HOME/go/bin/task prod
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # zizmor: ignore[cache-poisoning] job never runs on tags; release jobs use no cache
           node-version: ${{ env.NODE_VERSION }}
@@ -299,7 +299,7 @@ jobs:
           go tool -modfile=tools/hugo/go.mod hugo --source site --minify
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # zizmor: ignore[cache-poisoning] job never runs on tags; release jobs use no cache
           node-version: ${{ env.NODE_VERSION }}
@@ -560,7 +560,7 @@ jobs:
           cache: false
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           package-manager-cache: false
@@ -629,7 +629,7 @@ jobs:
           jq -c '.dsseEnvelope' "$BUNDLE" > "dist/gone_${GITHUB_REF_NAME}.intoto.jsonl"
 
       - name: Create Release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           body_path: dist/RELEASE_NOTES.md
           generate_release_notes: true
