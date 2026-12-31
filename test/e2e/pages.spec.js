@@ -15,7 +15,7 @@ const PAGES = [
   { path: `/secret/${ID}#v1:${KEY}`, ready: '#open-secret' },
   { path: `/manage/${ID}#${KEY}`, ready: '#view-gone' },
   { path: `/request/${ID}`, ready: '#view-missing' },
-  { path: `/reply/${ID}#v3:${KEY}.${KEY}`, ready: '#view-gone, #view-check' },
+  { path: `/reply/${ID}#v4:${KEY}.${KEY}.${KEY}`, ready: '#view-gone, #view-check' },
 ];
 
 for (const p of PAGES) {

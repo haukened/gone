@@ -33,7 +33,7 @@ gone send [flags]
 - To send only files, give standard input nothing: `gone send -f report.pdf </dev/null` (`<NUL` in cmd, `'' | gone send -f report.pdf` in PowerShell).
 - The message plus files must fit within the server's size limit (`GONE_MAX_BYTES`, 10 MiB by default); the server also enforces its own minimum and maximum TTL. Independently of the server, `gone` refuses inputs over 64 MiB before encrypting anything (exit 2).
 - An attachment's type is guessed from its file extension. Its name is the file's base name.
-- **Server policy.** Before reading anything, `gone` fetches the server's policy (`GET /api/policy`, see [Policies](configuration.md#policies)). If the server requires a passphrase and no `--passphrase-*` flag is given, or more files are attached than it allows, `gone` exits 2 with error kind `policy` and nothing is read, prompted for or sent. A server older than v3.12 has no policy route and is treated as having no policy. On a server that requires [sign-in](sign-in.md), `gone send` and `gone request` stop the same way: the CLI can't sign in through the operator's proxy yet.
+- **Server policy.** Before reading anything, `gone` fetches the server's policy (`GET /api/policy`, see [Policies](configuration.md#policies)). If the server requires a passphrase and no `--passphrase-*` flag is given, or more files are attached than it allows, `gone` exits 2 with error kind `policy` and nothing is read, prompted for or sent. A server older than v3.12 has no policy route and is treated as having no policy. On a server that requires [sign-in](sign-in.md), `gone send` and `gone request` stop the same way: the CLI can't sign in through the operator's proxy yet. `gone request` also stops this way on a server too old to accept its replies (protocol v4); `gone reply` and `gone request open` still work with older requests.
 - At most one `--passphrase-*` flag may be used. A passphrase must be at least 8 characters. `--passphrase-generate` prints five random words from the EFF short wordlist, joined in CamelCase (about 51 bits), to standard error, so a redirected standard output only captures the link.
 
 Example with files and a passphrase:
@@ -253,7 +253,7 @@ This contains the plaintext. Anything that captures standard output (a log, a CI
 `request`:
 
 ```json
-{"id":"ID","link":"https://…/reply/ID#v3:PUBLIC_KEY.FILL_TOKEN","label":"staging DB","expires_at":"2026-08-10T18:30:00Z"}
+{"id":"ID","link":"https://…/reply/ID#v4:PUBLIC_KEY.LINK_SECRET.FILL_TOKEN","label":"staging DB","expires_at":"2026-08-10T18:30:00Z"}
 ```
 
 `request --wait` prints **two lines**: the line above as soon as the request is made, then the `request open` result once the reply arrives.
@@ -261,7 +261,7 @@ This contains the plaintext. Anything that captures standard output (a log, a CI
 `request list` (an array, newest first; `state` is `waiting`, `ready`, `gone` or `unknown`):
 
 ```json
-[{"id":"ID","label":"staging DB","state":"ready","server":"https://app.getgone.dev","created_at":"…","expires_at":"…","link":"https://…/reply/ID#v3:…"}]
+[{"id":"ID","label":"staging DB","state":"ready","server":"https://app.getgone.dev","created_at":"…","expires_at":"…","link":"https://…/reply/ID#v4:…"}]
 ```
 
 `request open`: the same as `get` (or `get --message-out`). `request cancel`: `{"cancelled":true}`. `reply`: `{"sent":true,"expires_at":"…"}`.

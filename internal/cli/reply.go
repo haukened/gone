@@ -87,11 +87,11 @@ func (a *app) sendReply(ctx context.Context, cl *client.Client, link envelope.Re
 	if err != nil {
 		return err
 	}
-	nonce, blob, err := envelope.SealV3(link.Fragment.PublicKey, packed)
+	nonce, blob, err := envelope.SealReply(link.Fragment, packed)
 	if err != nil {
 		return err
 	}
-	expires, err := cl.Fill(ctx, link.ID, link.Fragment.Fill, nonce, blob)
+	expires, err := cl.Fill(ctx, link.ID, link.Fragment.Fill, link.Fragment.Version, nonce, blob)
 	if err != nil {
 		return replyGone(err)
 	}

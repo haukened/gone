@@ -74,14 +74,27 @@ A sender can add a passphrase. The link keeps the same shape with a `v2:` prefix
 
 Generated passphrases are five words from the [EFF short wordlist](https://www.eff.org/dice), about 51 bits of entropy. The list is © Electronic Frontier Foundation, used under [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/).
 
-## Requesting a secret (protocol v3)
+## Requesting a secret (protocol v4)
 
-A request runs the other way. See [protocol.md §4.3](protocol.md#43-protocol-version-3-request-reply) and [§8.6](protocol.md#86-secret-requests).
+A request runs the other way. See [protocol.md §4.4](protocol.md#44-protocol-version-4-request-reply) and [§8.6](protocol.md#86-secret-requests).
 
-1. The requester's browser makes an ECDH P-256 key pair. It stores the private key in IndexedDB as a non-extractable WebCrypto key, which survives closing the browser but whose bytes no page script can read. The label the requester types also stays in that browser.
+1. The requester's browser makes an ECDH P-384 key pair and a random 256-bit link secret. It stores the private key in IndexedDB as a non-extractable WebCrypto key, which survives closing the browser but whose bytes no page script can read. The label the requester types also stays in that browser.
 2. The server gets only a TTL. It returns a request ID plus two random tokens: a manage token, which the requester keeps, and a fill token. It stores only their SHA-256 hashes.
-3. The reply link is `/reply/{id}#v3:<public key>.<fill token>`. The person holding the secret encrypts to that public key with a fresh ephemeral key (ECDH, then HKDF-SHA-256, then AES-256-GCM) and uploads one reply.
+3. The reply link is `/reply/{id}#v4:<public key>.<link secret>.<fill token>`. The person holding the secret encrypts to that public key with a fresh ephemeral key, and mixes in the link secret (ECDH, then HKDF-SHA-384 over both, then AES-256-GCM), and uploads one reply.
 4. The requester's page checks status without writing anything. It then claims the reply with the manage token, decrypts it locally and confirms it, exactly like opening a secret. The browser then forgets the key.
+
+### Why P-384 and a link secret
+
+On 2026-12-30 the ODNI, ONCD, NSA, CISA and NIST published a [follow-up joint statement on post-quantum cryptography](https://www.nist.gov/news-events/news/2026/12/usg-follow-joint-statement-post-quantum-cryptography) that names P-256 among the elliptic curves to move away from quickly. Requests used P-256 until protocol v4. NIST's [transition schedule](https://csrc.nist.gov/projects/crypto-transitions) now lists curves under 384 bits as deprecated.
+
+- **P-384** replaces P-256 for the key agreement.
+- **The link secret** is random and travels only in the reply link, so the server never has it. Whoever has only what the server stores can't read a reply, even if they can break P-384.
+- **What's left:** someone who has *both* the reply link and the ciphertext, and can break P-384, could read the reply. A large quantum computer could do that, so requests are not post-quantum yet.
+- **Where this is going:** ML-KEM ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)), once browsers support it in WebCrypto. That closes the remaining gap.
+
+Requests made before the upgrade (protocol v3) can still be answered and opened until they expire. New ones always use v4.
+
+Secrets you send yourself were never affected: they use a random AES-256 key, with no public-key cryptography.
 
 ## Threat model
 
@@ -91,6 +104,7 @@ A request runs the other way. See [protocol.md §4.3](protocol.md#43-protocol-ve
 - **One open:** an atomic single claim, then deletion after confirmed receipt or when the lease lapses.
 - **Sender revoke** of a waiting secret, authorized by a token only the sender holds.
 - **Request replies:** a reply can't be read by anyone but the requester. It is encrypted to a key that never leaves the requester's browser, and only the requester's manage token can claim it, so the request ID alone can't burn it.
+- **A break of the key agreement, for someone with only the server's data:** a reply also needs the link secret, which the server never receives.
 - **A leaked link,** when the sender added a strong passphrase and the link leaks before the recipient opens it.
 - **Expiry:** secrets are deleted on time.
 - **Shoulder-surfing and screen sharing:** an opened message stays covered until the recipient presses **Show**, and it isn't in the page at all while covered.

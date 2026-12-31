@@ -167,7 +167,7 @@ func (a *app) waitOutputs(o requestOpts) (outputs, error) {
 //
 // Returns the saved row or an error.
 func (a *app) makeRequest(ctx context.Context, cl *client.Client, db *reqdb.DB, o requestOpts) (reqdb.Row, error) {
-	priv, err := envelope.NewRequestKey()
+	priv, linkSecret, err := envelope.NewRequestKey()
 	if err != nil {
 		return reqdb.Row{}, err
 	}
@@ -175,7 +175,7 @@ func (a *app) makeRequest(ctx context.Context, cl *client.Client, db *reqdb.DB, 
 	if err != nil {
 		return reqdb.Row{}, err
 	}
-	frag, err := envelope.NewReplyFragment(priv.PublicKey().Bytes(), created.FillToken.String())
+	frag, err := envelope.NewReplyFragment(priv.PublicKey().Bytes(), linkSecret, created.FillToken.String())
 	if err != nil {
 		return reqdb.Row{}, err
 	}

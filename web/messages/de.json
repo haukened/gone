@@ -348,7 +348,7 @@
 	"about.requests.heading": "Ein Geheimnis anfragen",
 	"about.requests.li1": "Du brauchst ein Geheimnis von jemandem? {#link}Geheimnis anfragen{/link} erstellt einen Link, den du ihr schickst. Sie tippt das Geheimnis auf dieser Seite ein, und es kommt zu dir zurück.",
 	"about.requests.li2": "Dein Browser erzeugt ein Schlüsselpaar. Der private Schlüssel wird in diesem Browser so gespeichert, dass keine Webseite ihn auslesen kann, deshalb lässt sich die Antwort nur hier öffnen, auch nachdem du den Browser geschlossen und wieder geöffnet hast. Der öffentliche Schlüssel reist im Fragment des Links mit, das den Server nie erreicht.",
-	"about.requests.li3": "Ihr Browser verschlüsselt die Antwort mit deinem öffentlichen Schlüssel (ECDH P-256, dann AES-256-GCM). Der Server speichert nur verschlüsselte Daten und kann sie nicht lesen, und jede Anfrage nimmt genau eine Antwort an.",
+	"about.requests.li3": "Ihr Browser verschlüsselt die Antwort mit deinem öffentlichen Schlüssel und einem zufälligen Geheimnis aus dem Link, das den Server nie erreicht (ECDH P-384, dann AES-256-GCM). Der Server speichert nur verschlüsselte Daten und kann sie nicht lesen, und jede Anfrage nimmt genau eine Antwort an.",
 	"about.requests.li4": "Deine Bezeichnung für eine Anfrage bleibt in diesem Browser. Der Server erfährt nur, wie lange er warten soll.",
 	"about.requests.li5": "Jeder mit dem Anfragelink kann die eine Antwort senden, schick ihn also nur an die richtige Person. Wenn du auf eine Anfrage antwortest, prüf, ob sie von der Person kommt, die du erwartest.",
 	"about.requests.li6": "Wenn du die Daten dieser Website löschst oder ein privates Fenster verwendest, gehen deine Anfragen verloren. Stell in dem Fall einfach eine neue.",

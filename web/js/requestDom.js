@@ -7,7 +7,7 @@
   if (window.goneRequestDom) return;
   const util = window.goneUtil;
   const i18n = window.goneI18n;
-  const deps = [window.goneCryptoV3, window.goneRequestStore, window.goneRequestApi, window.goneRequestPoll, window.goneRequestList];
+  const deps = [window.goneCryptoV4, window.goneRequestStore, window.goneRequestApi, window.goneRequestPoll, window.goneRequestList];
   const form = document.getElementById('create-request');
   if (!util || !i18n || !form || !util.allPresent(deps)) return;
 
@@ -27,7 +27,7 @@
   window.goneRequestDom = {
     util: util,
     i18n: i18n,
-    v3: window.goneCryptoV3,
+    v4: window.goneCryptoV4,
     store: window.goneRequestStore,
     api: window.goneRequestApi,
     list: window.goneRequestList,

@@ -9,13 +9,13 @@ const { fakeResponse, installFetch, FakeXHR } = require('./fakes');
 const ID = 'a'.repeat(32);
 // A fill token is strict base64url: the last character carries two zero bits.
 const FILL = 'F'.repeat(42) + 'A';
-const MODULES = ['util', 'crypto', 'cryptoV3', 'fileMeta', 'envelope', 'icons', 'submitFiles', 'submitMeter', 'submitUpload', 'reply', 'submit'];
+const MODULES = ['util', 'crypto', 'cryptoV3', 'cryptoV4', 'cryptoReply', 'fileMeta', 'envelope', 'icons', 'submitFiles', 'submitMeter', 'submitUpload', 'reply', 'submit'];
 const json = (status, body) => () => Object.assign(fakeResponse({ status }), { json: async () => body });
 const b64u = (b) => Buffer.from(b).toString('base64url');
 
 function replyPage(env) {
   const view = (id, hidden, kids, heading) => h('div', { id, hidden }, [h('h1', { id: heading }), ...kids]);
-  const form = h('form', { id: 'create-secret', dataset: { maxBytes: '100', overhead: '65' }, elements: { namedItem: () => null } }, [
+  const form = h('form', { id: 'create-secret', dataset: { maxBytes: '132', overhead: '97' }, elements: { namedItem: () => null } }, [
     h('textarea', { id: 'secret' }),
     h('div', { id: 'drop-zone' }, [h('input', { id: 'secret-files' })]),
     h('ul', { id: 'file-list', hidden: true }),
@@ -41,14 +41,17 @@ function replyPage(env) {
 
 async function keys() {
   reset();
-  load('crypto', 'cryptoV3');
-  return window.goneCryptoV3.generateKeyPair();
+  load('crypto', 'cryptoV3', 'cryptoV4');
+  return window.goneCryptoV4.generateKeys();
 }
+
+// fragment renders kp's v4 reply-link fragment, with its '#'.
+const fragment = (kp) => `#v4:${b64u(kp.publicKey)}.${b64u(kp.linkSecret)}.${FILL}`;
 
 async function boot(t, opts) {
   const o = opts || {};
   const kp = o.kp || await keys();
-  const hash = o.hash !== undefined ? o.hash : `#v3:${b64u(o.pub || kp.publicKey)}.${FILL}`;
+  const hash = o.hash !== undefined ? o.hash : fragment(o.pub ? Object.assign({}, kp, { publicKey: o.pub }) : kp);
   const env = reset(`https://gone.test/reply/${o.id || ID}${hash}`);
   const $ = replyPage(env);
   const logs = captureConsole(t);
@@ -69,14 +72,14 @@ test('an open request shows the form, and the reply is sealed to the requester',
   assert.equal(b.calls[0].init.headers['X-Gone-Fill'], FILL);
   assert.equal(b.$('reply-expires').getAttribute('datetime'), '2030-01-01T00:00:00.000Z');
   type(b, 'hunter2');
-  assert.match(b.$('size-label').textContent, /^88 B/);
+  assert.match(b.$('size-label').textContent, /^120 B/);
   let sent;
   FakeXHR.onSend = (x) => { sent = x; x.respond(201, { expires_at: '2030-01-01T00:00:00Z' }); };
   send(b);
   await waitFor(() => !b.$('view-sent').hidden);
   assert.equal(sent.method, 'PUT');
   assert.equal(sent.url, `/api/request/${ID}/reply`);
-  assert.equal(sent.headers['X-Gone-Version'], '3');
+  assert.equal(sent.headers['X-Gone-Version'], '4');
   assert.equal(sent.headers['X-Gone-Fill'], FILL);
   assert.equal(document.title, 'Gone · Sent');
   assert.equal(b.$('secret').value, '');
@@ -92,8 +95,38 @@ test('the sealed reply opens with the requester’s private key', async (t) => {
   send(b);
   await waitFor(() => !b.$('view-sent').hidden);
   const nonce = new Uint8Array(Buffer.from(copy.nonce, 'base64url'));
-  const pt = await window.goneCryptoV3.decryptV3(copy.body, nonce, b.kp.privateKey, b.kp.publicKey);
+  const pt = await window.goneCryptoV4.decryptV4(copy.body, nonce, b.kp);
   assert.equal(new TextDecoder().decode(pt), 'for your eyes');
+});
+
+test('a v3 link from before protocol v4 can still be answered', async (t) => {
+  await keys();
+  const kp = await window.goneCryptoV3.generateKeyPair();
+  const b = await boot(t, { kp, hash: `#v3:${b64u(kp.publicKey)}.${FILL}` });
+  await waitFor(() => !b.$('compose').hidden);
+  type(b, 'older link');
+  let copy;
+  FakeXHR.onSend = (x) => { copy = { body: x.body.slice(), headers: x.headers }; x.respond(201, {}); };
+  send(b);
+  await waitFor(() => !b.$('view-sent').hidden);
+  assert.equal(copy.headers['X-Gone-Version'], '3');
+  const nonce = new Uint8Array(Buffer.from(copy.headers['X-Gone-Nonce'], 'base64url'));
+  const pt = await window.goneCryptoV3.decryptV3(copy.body, nonce, kp.privateKey, kp.publicKey);
+  assert.equal(new TextDecoder().decode(pt), 'older link');
+});
+
+test('the link secret and public key are never sent', async (t) => {
+  const b = await boot(t);
+  await waitFor(() => !b.$('compose').hidden);
+  type(b, 'x');
+  let sent;
+  FakeXHR.onSend = (x) => { sent = JSON.stringify([x.url, x.headers, Buffer.from(x.body).toString('hex')]); x.respond(201, {}); };
+  send(b);
+  await waitFor(() => !b.$('view-sent').hidden);
+  sent += JSON.stringify(b.calls);
+  for (const part of [b.kp.linkSecret, b.kp.publicKey]) {
+    assert.equal(sent.includes(b64u(part)) || sent.includes(Buffer.from(part).toString('hex')), false);
+  }
 });
 
 test('a request answered meanwhile switches to the gone view', async (t) => {
@@ -116,7 +149,7 @@ test('other upload failures stay on the form with a message', async (t) => {
 });
 
 test('a public key that is not on the curve cannot be answered', async (t) => {
-  const bad = new Uint8Array(65);
+  const bad = new Uint8Array(97);
   bad[0] = 4;
   const b = await boot(t, { pub: bad });
   await waitFor(() => !b.$('compose').hidden);
@@ -157,9 +190,10 @@ test('malformed links are rejected before any request', async (t) => {
   const kp = await keys();
   const cases = [
     { hash: '' },
-    { hash: `#v3:${b64u(kp.publicKey)}` },
+    { hash: `#v4:${b64u(kp.publicKey)}` },
+    { hash: `#v4:${b64u(kp.publicKey)}.${FILL}` },
     { id: 'nope' },
-    { hash: `#v4:${b64u(kp.publicKey)}.${FILL}`, message: /newer version/ }
+    { hash: `#v5:${b64u(kp.publicKey)}.${FILL}`, message: /newer version/ }
   ];
   for (const c of cases) {
     const b = await boot(t, Object.assign({ kp }, c));
@@ -188,7 +222,7 @@ test('the script does nothing on other pages or twice', (t) => {
   assert.deepEqual(window.goneSubmitTarget, { mine: true });
 });
 
-test('the key and fill token leave the address bar once read; a reload is a bad link', async (t) => {
+test('the key, link secret and fill token leave the address bar once read; a reload is a bad link', async (t) => {
   const kp = await keys();
   const b = await boot(t, { kp });
   assert.deepEqual(b.env.replaced, [`/reply/${ID}`]);
@@ -211,11 +245,11 @@ test('a link pasted into the tab sets up a page that showed a bad link, once', a
     b.env.windowListeners.hashchange();
   };
   paste('');
-  paste(`#v3:${b64u(kp.publicKey)}`);
+  paste(`#v4:${b64u(kp.publicKey)}`);
   assert.equal(b.calls.length, 0);
   assert.equal(b.$('check-error').hidden, false);
 
-  paste(`#v3:${b64u(kp.publicKey)}.${FILL}`);
+  paste(fragment(kp));
   await waitFor(() => !b.$('compose').hidden);
   assert.equal(b.calls[0].init.headers['X-Gone-Fill'], FILL);
   assert.equal(globalThis.location.hash, '');

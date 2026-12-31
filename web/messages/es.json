@@ -352,7 +352,7 @@
 	"about.requests.heading": "Pedir un secreto",
 	"about.requests.li1": "¿Necesitas un secreto de alguien? {#link}Pedir un secreto{/link} crea un enlace para que se lo envíes. Esa persona escribe el secreto en esa página y te llega a ti.",
 	"about.requests.li2": "Tu navegador crea un par de claves. La clave privada se guarda en este navegador de forma que ninguna página web puede leerla, así que la respuesta solo se puede abrir aquí, incluso después de cerrar y volver a abrir el navegador. La clave pública viaja en el fragmento del enlace, que nunca llega al servidor.",
-	"about.requests.li3": "Su navegador cifra la respuesta con tu clave pública (ECDH P-256 y después AES-256-GCM). El servidor solo guarda texto cifrado y no puede leerlo, y cada solicitud admite una sola respuesta.",
+	"about.requests.li3": "Su navegador cifra la respuesta con tu clave pública y un secreto aleatorio del enlace que nunca llega al servidor (ECDH P-384 y después AES-256-GCM). El servidor solo guarda texto cifrado y no puede leerlo, y cada solicitud admite una sola respuesta.",
 	"about.requests.li4": "La etiqueta que le pones a una solicitud se queda en este navegador. El servidor solo sabe cuánto tiempo esperar.",
 	"about.requests.li5": "Cualquiera que tenga el enlace de solicitud puede enviar la única respuesta, así que envíalo solo a la persona correcta. Si estás respondiendo a una solicitud, comprueba que viene de quien esperas.",
 	"about.requests.li6": "Si borras los datos de este sitio o usas una ventana privada, pierdes tus solicitudes. Si ocurre, haz una nueva.",

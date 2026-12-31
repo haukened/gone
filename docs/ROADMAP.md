@@ -229,6 +229,8 @@ Work after the six phases. Each item is still one PR, under the same guiding pri
 | v3.12.0 | Operator controls: a passphrase can be required on every secret and attachments limited or turned off (#96); an instance can carry its operator's name, logo, accent colour and contact, imprint and privacy links, with "Powered by Gone" kept (#98); every page tells search engines not to index it (#99); and a private instance can require sign-in through the operator's proxy to create secrets and requests, while opening and replying stay open (#100). |
 | v3.11.0 | Security review release: 28 findings fixed across the store, web client, CLI, server and CI (#86–#93); browser end-to-end tests in CI, now over TLS (#81, #93); documentation split into topic pages under `docs/`. |
 
+**Next: ML-KEM for requests.** Requests moved to P-384 and a link secret after the 2026-12-30 [NSA, CISA and NIST joint statement](https://www.nist.gov/news-events/news/2026/12/usg-follow-joint-statement-post-quantum-cryptography). The next protocol version will use ML-KEM, once browsers support it in WebCrypto; see [protocol.md §4.4](protocol.md#44-protocol-version-4-request-reply).
+
 Decided against since v3.0.0:
 * **`gone mcp`**, a stdio MCP server over the CLI. Coding assistants have a shell and already use the agent-friendly CLI. Listed in [rejected.md](rejected.md).
 * **Sending from Slack or Teams** and **emailing the link** for the sender. The first passes the secret through the chat service before it is encrypted; the second needs Gone to keep email addresses. Both listed in [rejected.md](rejected.md).

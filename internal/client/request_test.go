@@ -91,11 +91,11 @@ func TestRequestOpenAndFill(t *testing.T) {
 	}
 
 	c, rec = reqServer(t, http.StatusCreated, `{"expires_at":"2030-01-01T00:00:00Z"}`, nil)
-	exp, err = c.Fill(context.Background(), testID, testFill, make([]byte, 12), []byte("blob"))
+	exp, err = c.Fill(context.Background(), testID, testFill, 4, make([]byte, 12), []byte("blob"))
 	if err != nil || exp.IsZero() {
 		t.Fatalf("Fill = %v, %v", exp, err)
 	}
-	if rec.method != http.MethodPut || rec.path != "/api/request/"+testID.String()+"/reply" || rec.version != "3" ||
+	if rec.method != http.MethodPut || rec.path != "/api/request/"+testID.String()+"/reply" || rec.version != "4" ||
 		rec.nonce != domain.EncodeB64URL(make([]byte, 12)) || rec.fill != testFill.String() || rec.body != "blob" {
 		t.Fatalf("fill request = %+v", rec)
 	}
@@ -105,7 +105,7 @@ func TestRequestOpenAndFill(t *testing.T) {
 		want   error
 	}{{http.StatusCreated, `{}`, ErrProtocol}, {http.StatusNotFound, ``, ErrNotFound}, {http.StatusRequestEntityTooLarge, ``, ErrTooLarge}} {
 		c, _ := reqServer(t, tc.status, tc.body, nil)
-		if _, err := c.Fill(context.Background(), testID, testFill, nil, []byte("b")); !errors.Is(err, tc.want) {
+		if _, err := c.Fill(context.Background(), testID, testFill, 3, nil, []byte("b")); !errors.Is(err, tc.want) {
 			t.Errorf("fill %d: err = %v", tc.status, err)
 		}
 	}
@@ -150,25 +150,31 @@ func replyClaimHeaders(version string) http.Header {
 }
 
 func TestClaimAndAckReply(t *testing.T) {
-	c, rec := reqServer(t, http.StatusOK, "ciphertext", replyClaimHeaders("3"))
-	cl, err := c.ClaimReply(context.Background(), testID, testManage)
+	c, rec := reqServer(t, http.StatusOK, "ciphertext", replyClaimHeaders("4"))
+	cl, err := c.ClaimReply(context.Background(), testID, 4, testManage)
 	if err != nil || string(cl.Body) != "ciphertext" || cl.Token != testClaim {
 		t.Fatalf("ClaimReply = %+v, %v", cl, err)
 	}
 	if rec.path != "/api/request/"+testID.String()+"/reply" || rec.manage != testManage.String() || rec.method != http.MethodGet {
 		t.Fatalf("claim request = %+v", rec)
 	}
-	// A secret version on the reply route, and v3 on the secret route, are refused.
-	c, _ = reqServer(t, http.StatusOK, "x", replyClaimHeaders("1"))
-	if _, err := c.ClaimReply(context.Background(), testID, testManage); !errors.Is(err, ErrVersionMismatch) {
-		t.Fatalf("v1 reply err = %v", err)
+	// A version other than the request's own on the reply route, and v3 on
+	// the secret route, are refused.
+	for _, tc := range []struct {
+		served string
+		want   uint8
+	}{{"1", 4}, {"3", 4}, {"4", 3}} {
+		c, _ = reqServer(t, http.StatusOK, "x", replyClaimHeaders(tc.served))
+		if _, err := c.ClaimReply(context.Background(), testID, tc.want, testManage); !errors.Is(err, ErrVersionMismatch) {
+			t.Fatalf("v%s reply to a v%d request: err = %v", tc.served, tc.want, err)
+		}
 	}
 	c, _ = reqServer(t, http.StatusOK, "x", replyClaimHeaders("3"))
 	if _, err := c.Claim(context.Background(), testID, 3); !errors.Is(err, ErrIntegrity) {
 		t.Fatalf("v3 secret claim err = %v", err)
 	}
 	c, _ = reqServer(t, http.StatusNotFound, "", nil)
-	if _, err := c.ClaimReply(context.Background(), testID, testManage); !errors.Is(err, ErrNotFound) {
+	if _, err := c.ClaimReply(context.Background(), testID, 4, testManage); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("claim 404 err = %v", err)
 	}
 	c, rec = reqServer(t, http.StatusNoContent, "", nil)

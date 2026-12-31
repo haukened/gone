@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"crypto/ecdh"
 	"errors"
 	"time"
 
@@ -157,12 +156,16 @@ func sleepCtx(ctx context.Context, d time.Duration) error {
 // Returns an error to classify.
 func (a *app) openReply(ctx context.Context, cl *client.Client, db *reqdb.DB, row reqdb.Row, out outputs, o getOpts) error {
 	id := domain.SecretID(row.ID)
-	claimed, err := cl.ClaimReply(ctx, id, domain.ManageToken(row.ManageToken))
+	link, err := envelope.ParseReplyLink(row.ReplyLink)
+	if err != nil {
+		return ioErr("read the saved request", err)
+	}
+	claimed, err := cl.ClaimReply(ctx, id, link.Fragment.Version, domain.ManageToken(row.ManageToken))
 	if err != nil {
 		return a.forgetIfGone(ctx, db, row, err)
 	}
 	defer clear(claimed.Body)
-	plain, err := openWithSavedKey(row.PrivateKey, claimed)
+	plain, err := openWithSavedKey(link.Fragment, row.PrivateKey, claimed)
 	defer clear(plain)
 	if err != nil {
 		return err
@@ -180,18 +183,16 @@ func (a *app) openReply(ctx context.Context, cl *client.Client, db *reqdb.DB, ro
 	return nil
 }
 
-// openWithSavedKey decrypts a claimed reply with the saved P-256 scalar.
+// openWithSavedKey decrypts a claimed reply with the saved private key.
 //
 // Parameters:
+//   - frag: the fragment of the saved reply link, which holds the protocol
+//     version and link secret.
 //   - scalar: the raw private key; cleared before returning.
 //   - claimed: the claimed reply.
 //
 // Returns the plaintext or envelope.ErrDecrypt.
-func openWithSavedKey(scalar []byte, claimed client.Claimed) ([]byte, error) {
+func openWithSavedKey(frag envelope.ReplyFragment, scalar []byte, claimed client.Claimed) ([]byte, error) {
 	defer clear(scalar)
-	priv, err := ecdh.P256().NewPrivateKey(scalar)
-	if err != nil {
-		return nil, envelope.ErrDecrypt
-	}
-	return envelope.OpenV3(priv, claimed.Nonce, claimed.Body)
+	return envelope.OpenReply(frag, scalar, claimed.Nonce, claimed.Body)
 }

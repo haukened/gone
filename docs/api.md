@@ -25,7 +25,7 @@ The HTTP API of the Gone one-time secret sharing service. The machine-readable O
 | GET | `/api/request/{id}/reply` | Requester: claim the reply (`X-Gone-Manage`, plus `X-Gone-Claim` on a retry) |
 | DELETE | `/api/request/{id}/reply` | Requester: acknowledge the reply; permanently deletes it (`X-Gone-Claim`) |
 | POST | `/api/request/{id}/revoke` | Requester: cancel the request, or delete an unopened reply (`X-Gone-Manage`) |
-| GET | `/api/policy` | The operator policy clients honour before encrypting: `{"passphrase_required": bool, "max_files": int, "sign_in_required": bool}`. Never cached and not rate limited. See [Policies](configuration.md#policies). |
+| GET | `/api/policy` | The operator policy clients honour before encrypting: `{"passphrase_required": bool, "max_files": int, "sign_in_required": bool, "request_version": int}`. `request_version` is the newest protocol version accepted for a request's reply; it is absent before protocol v4. Never cached and not rate limited. See [Policies](configuration.md#policies). |
 | GET | `/brand/logo` | The operator's logo, when `GONE_BRAND_LOGO` is set (`image/svg+xml` or `image/png`; otherwise the HTML 404 page). An SVG carries its own sandboxed CSP. GET and HEAD only. See [Branding your instance](branding.md). |
 | GET | `/brand/accent.css` | The operator's accent colours as CSS custom properties, when `GONE_BRAND_ACCENT` is set (otherwise the HTML 404 page). GET and HEAD only. |
 | GET | `/healthz` | Liveness check (`200`, text `ok`). GET and HEAD only. |
@@ -62,12 +62,12 @@ The manage page reads the token from the URL fragment and sends it only in the `
 3. **No tombstones.** Once a secret is opened, revoked, or expired, nothing about it remains. Status and revoke return the same `404` for all of these cases, for unknown IDs, and for a wrong token. The sender cannot tell "opened" from "expired" or "revoked", and nobody else can learn anything.
 
 ## Request Workflow
-A secret request runs the other way: the person who needs a secret makes a link, and the person who has it answers. The cryptography is protocol v3 ([protocol.md](protocol.md) §4.3, §8.6).
+A secret request runs the other way: the person who needs a secret makes a link, and the person who has it answers. The cryptography is protocol v4 ([protocol.md](protocol.md) §4.4, §8.6); v3 is still accepted for requests made before it.
 
-1. **Create.** The requester's browser makes an ECDH P-256 key pair and keeps the private key, non-extractable, in IndexedDB. It sends `POST /api/request` with `X-Gone-TTL` and no body. Response: `201` with `{ "id", "expires_at", "manage_token", "fill_token" }`. The server stores only SHA-256 hashes of both tokens, and never sees the public key or the requester's label.
-2. **Reply link.** The browser builds `/reply/{id}#v3:<base64url public key>.<fill_token>` for the requester to send to whoever has the secret.
+1. **Create.** The requester's browser makes an ECDH P-384 key pair and a random link secret, and keeps the private key, non-extractable, in IndexedDB. It sends `POST /api/request` with `X-Gone-TTL` and no body. Response: `201` with `{ "id", "expires_at", "manage_token", "fill_token" }`. The server stores only SHA-256 hashes of both tokens, and never sees the public key, the link secret or the requester's label.
+2. **Reply link.** The browser builds `/reply/{id}#v4:<base64url public key>.<base64url link secret>.<fill_token>` for the requester to send to whoever has the secret.
 3. **Check.** The reply page validates the fragment, then sends `GET /api/request/{id}` with `X-Gone-Fill`. `200 { "state": "open", "expires_at" }` while it can be answered, `404` otherwise. The check is read-only.
-4. **Reply.** The reply page encrypts the message and files to the public key and sends `PUT /api/request/{id}/reply` with `X-Gone-Version: 3`, `X-Gone-Nonce`, `X-Gone-Fill` and `Content-Length`. Response: `201 { "expires_at" }`. Each request takes exactly one reply; the reply is then kept for the request's TTL again, counted from when it was sent.
+4. **Reply.** The reply page encrypts the message and files to the public key and link secret and sends `PUT /api/request/{id}/reply` with `X-Gone-Version: 4` (`3` for a v3 link), `X-Gone-Nonce`, `X-Gone-Fill` and `Content-Length`. Response: `201 { "expires_at" }`. Each request takes exactly one reply; the reply is then kept for the request's TTL again, counted from when it was sent.
 5. **Status.** The requester's page polls `GET /api/request/{id}/status` with `X-Gone-Manage`: `{ "state": "waiting" | "ready", "created_at", "expires_at" }`. Status is read-only, so polling costs no writes.
 6. **Open.** `GET /api/request/{id}/reply` with `X-Gone-Manage` claims the reply exactly like a secret claim (same headers and lease), and `DELETE /api/request/{id}/reply` with `X-Gone-Claim` deletes it. `GET /api/secret/{id}` never returns a reply, so the ID alone can't burn it.
 7. **Cancel.** `POST /api/request/{id}/revoke` with `X-Gone-Manage` deletes an open request or an unopened reply (`204`).

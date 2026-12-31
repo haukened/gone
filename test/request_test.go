@@ -3,6 +3,7 @@ package integration_test
 import (
 	"bytes"
 	"crypto/ecdh"
+	"crypto/rand"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -92,16 +93,35 @@ func requestCreate(t *testing.T, base string) createdRequest {
 	return c
 }
 
-// requestReply seals plaintext to pub and PUTs it as the request's reply,
-// returning the status code.
-func requestReply(t *testing.T, base string, c createdRequest, pub, plaintext []byte) int {
+// requestKeys makes a requester's key pair and the fragment of its reply
+// link for a protocol version.
+func requestKeys(t *testing.T, version uint8, fill string) (*ecdh.PrivateKey, envelope.ReplyFragment) {
 	t.Helper()
-	nonce, blob, err := envelope.SealV3(pub, plaintext)
+	f := envelope.ReplyFragment{Version: version, Fill: domain.FillToken(fill)}
+	var priv *ecdh.PrivateKey
+	var err error
+	if version == domain.ProtocolV3 {
+		priv, err = ecdh.P256().GenerateKey(rand.Reader)
+	} else {
+		priv, f.LinkSecret, err = envelope.NewRequestKey()
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.PublicKey = priv.PublicKey().Bytes()
+	return priv, f
+}
+
+// requestReply seals plaintext for frag and PUTs it as the request's reply,
+// returning the status code.
+func requestReply(t *testing.T, base string, c createdRequest, frag envelope.ReplyFragment, plaintext []byte) int {
+	t.Helper()
+	nonce, blob, err := envelope.SealReply(frag, plaintext)
 	if err != nil {
 		t.Fatal(err)
 	}
 	resp := requestDo(t, http.MethodPut, base+"/api/request/"+c.ID+"/reply", blob,
-		"X-Gone-Version", "3", "X-Gone-Nonce", domain.EncodeB64URL(nonce), httpx.HeaderFill, c.FillToken,
+		"X-Gone-Version", strconv.Itoa(int(frag.Version)), "X-Gone-Nonce", domain.EncodeB64URL(nonce), httpx.HeaderFill, c.FillToken,
 		"Content-Length", strconv.Itoa(len(blob)))
 	return resp.code
 }
@@ -122,15 +142,19 @@ func requestState(t *testing.T, base string, c createdRequest) string {
 }
 
 // TestRequestRoundTrip runs a whole request over HTTP: the requester's key
-// stays here, the server only sees ciphertext, and the reply opens once.
+// stays here, the server only sees ciphertext, and the reply opens once. It
+// covers v4 and the v3 requests that were waiting when a server is upgraded.
 func TestRequestRoundTrip(t *testing.T) {
-	srv := newRequestServer(t)
-	priv, err := envelope.NewRequestKey()
-	if err != nil {
-		t.Fatal(err)
+	for _, version := range []uint8{domain.ProtocolV3, domain.ProtocolV4} {
+		t.Run("v"+strconv.Itoa(int(version)), func(t *testing.T) { requestRoundTrip(t, version) })
 	}
+}
+
+func requestRoundTrip(t *testing.T, version uint8) {
+	srv := newRequestServer(t)
 	c := requestCreate(t, srv.URL)
-	link, err := envelope.ParseReplyLink(srv.URL + "/reply/" + c.ID + "#v3:" + domain.EncodeB64URL(priv.PublicKey().Bytes()) + "." + c.FillToken)
+	priv, frag := requestKeys(t, version, c.FillToken)
+	link, err := envelope.ParseReplyLink(srv.URL + "/reply/" + c.ID + "#" + frag.String())
 	if err != nil {
 		t.Fatalf("ParseReplyLink: %v", err)
 	}
@@ -144,10 +168,10 @@ func TestRequestRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if code := requestReply(t, srv.URL, c, link.Fragment.PublicKey, pt); code != http.StatusCreated {
+	if code := requestReply(t, srv.URL, c, link.Fragment, pt); code != http.StatusCreated {
 		t.Fatalf("reply = %d", code)
 	}
-	if code := requestReply(t, srv.URL, c, link.Fragment.PublicKey, pt); code != http.StatusNotFound {
+	if code := requestReply(t, srv.URL, c, link.Fragment, pt); code != http.StatusNotFound {
 		t.Fatalf("second reply = %d, want 404", code)
 	}
 	if got := requestState(t, srv.URL, c); got != "ready" {
@@ -159,17 +183,17 @@ func TestRequestRoundTrip(t *testing.T) {
 	if resp := requestDo(t, http.MethodGet, srv.URL+"/api/request/"+c.ID+"/reply", nil, httpx.HeaderManage, c.FillToken); resp.code != http.StatusNotFound {
 		t.Fatalf("reply claimable with the fill token: %d", resp.code)
 	}
-	requestOpenReply(t, srv.URL, c, priv)
+	requestOpenReply(t, srv.URL, c, priv, frag)
 	if got := requestState(t, srv.URL, c); got != "gone" {
 		t.Fatalf("state after open = %q", got)
 	}
 }
 
 // requestOpenReply claims, decrypts, checks and acknowledges the reply.
-func requestOpenReply(t *testing.T, base string, c createdRequest, priv *ecdh.PrivateKey) {
+func requestOpenReply(t *testing.T, base string, c createdRequest, priv *ecdh.PrivateKey, frag envelope.ReplyFragment) {
 	t.Helper()
 	resp := requestDo(t, http.MethodGet, base+"/api/request/"+c.ID+"/reply", nil, httpx.HeaderManage, c.ManageToken)
-	if resp.code != http.StatusOK || resp.header.Get("X-Gone-Version") != "3" {
+	if resp.code != http.StatusOK || resp.header.Get("X-Gone-Version") != strconv.Itoa(int(frag.Version)) {
 		t.Fatalf("claim = %d version %q", resp.code, resp.header.Get("X-Gone-Version"))
 	}
 	blob := resp.body
@@ -177,9 +201,9 @@ func requestOpenReply(t *testing.T, base string, c createdRequest, priv *ecdh.Pr
 	if err != nil {
 		t.Fatal(err)
 	}
-	pt, err := envelope.OpenV3(priv, nonce, blob)
+	pt, err := envelope.OpenReply(frag, priv.Bytes(), nonce, blob)
 	if err != nil {
-		t.Fatalf("OpenV3: %v", err)
+		t.Fatalf("OpenReply: %v", err)
 	}
 	p, err := envelope.Unpack(pt)
 	if err != nil || string(p.Message) != "db password" || len(p.Files) != 1 || string(p.Files[0].Data) != "key" {
@@ -200,8 +224,8 @@ func TestRequestCancel(t *testing.T) {
 	if resp := requestDo(t, http.MethodGet, srv.URL+"/api/request/"+c.ID, nil, httpx.HeaderFill, c.FillToken); resp.code != http.StatusNotFound {
 		t.Fatalf("open check after cancel = %d", resp.code)
 	}
-	priv, _ := envelope.NewRequestKey()
-	if code := requestReply(t, srv.URL, c, priv.PublicKey().Bytes(), []byte("x")); code != http.StatusNotFound {
+	_, frag := requestKeys(t, domain.ProtocolV4, c.FillToken)
+	if code := requestReply(t, srv.URL, c, frag, []byte("x")); code != http.StatusNotFound {
 		t.Fatalf("reply after cancel = %d", code)
 	}
 }

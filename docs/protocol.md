@@ -26,21 +26,21 @@ sender                          server                       recipient
   |                               | delete                        |
 ```
 
-A **secret request** runs the other way (§4.3, §8.6). The requester's browser makes a key pair and gives the holder of the secret a reply link carrying the public key. The holder encrypts to that key, and only the requester's browser can decrypt the reply:
+A **secret request** runs the other way (§4.4, §8.6). The requester's browser makes a key pair and a random link secret `S`, and gives the holder of the secret a reply link carrying the public key and `S`. The holder encrypts to that key, and only the requester's browser can decrypt the reply:
 
 ```
 requester                       server                       holder
-  | keypair (privR, pubR)         |                               |
+  | keypair (privR, pubR), S      |                               |
   |-- POST /api/request + TTL --->| store hashes only             |
   |<- 201 {id, manage_token, -----|                               |
   |        fill_token}            |                               |
-  | link = /reply/{id}#v3:<pubR>.<fill_token> -- out of band ---->|
+  | link = /reply/{id}#v4:<pubR>.<S>.<fill_token> - out of band ->|
   |                               |<- PUT reply + fill token -----|
-  |                               |   ct = AES-GCM(ECDH(eph, pubR))
+  |                               |   ct = AES-GCM(KDF(ECDH(eph, pubR), S))
   |-- GET status + manage token ->|                               |
   |-- GET reply (claim) --------->|                               |
   |<- ct + claim token -----------|                               |
-  | decrypt with privR            |                               |
+  | decrypt with privR, S         |                               |
   |-- DELETE reply + claim ------>| delete                        |
 ```
 
@@ -81,9 +81,9 @@ Which number changes depends on what changes:
 
 - Servers **MUST** reject unsupported protocol versions (§8). Clients **MUST** reject an unsupported protocol version in a link *before* making any request (§7.2).
 
-Currently supported: protocol versions **1** and **2** for secrets, **3** for request replies, and envelope **GONE2**.
+Currently supported: protocol versions **1** and **2** for secrets, **3** and **4** for request replies (new requests use 4), and envelope **GONE2**.
 
-Protocol versions are scoped to a route. Versions 1 and 2 are valid only for `POST /api/secret` and secret links (§7.1). Version 3 is valid only for request replies (§8.6) and reply links (§7.4). Servers **MUST** reject a version on a route it does not belong to, and clients **MUST** reject a secret link whose fragment says `v3` and a reply link whose fragment says anything else.
+Protocol versions are scoped to a route. Versions 1 and 2 are valid only for `POST /api/secret` and secret links (§7.1). Versions 3 and 4 are valid only for request replies (§8.6) and reply links (§7.4). Servers **MUST** reject a version on a route it does not belong to, and clients **MUST** reject a secret link whose fragment says `v3` or `v4` and a reply link whose fragment says anything else.
 
 ## 4. Cryptography
 
@@ -149,6 +149,8 @@ AAD = "gone:v2" || header
 
 ### 4.3 Protocol version 3 (request reply)
 
+**Superseded by version 4 (§4.4).** Requesters no longer create version 3 requests. It stays specified so that requests already waiting can be answered and opened.
+
 Version 3 encrypts a reply to a requester's public key, so the requester never has to share a symmetric key. There is no link key: the reply link carries a **public** key (§7.4), and only the requester holds the matching private key.
 
 | Parameter | Value |
@@ -187,6 +189,57 @@ AAD = "gone:v3" || header
 - Anyone who holds the reply link can send a reply that decrypts. The link is the capability: a requester should send it only to the person who holds the secret, and that person should check the link really came from the requester.
 - The fill token (§7.4) lets the server refuse a reply from someone who knows only the request ID, for example from a proxy log. It does not authenticate the person replying.
 - A malicious server could serve modified JavaScript that leaks keys, as with every version. The protocol protects against a server that stores and forwards honestly but is later compromised or curious.
+
+### 4.4 Protocol version 4 (request reply)
+
+Version 4 replaces version 3 for new requests. It moves the key agreement from P-256 to P-384 and adds a random **link secret**, carried only in the reply link, that is mixed into the encryption key.
+
+| Parameter | Value |
+| --------- | ----- |
+| Key agreement | ECDH on NIST P-384 |
+| Requester key `R` | A P-384 key pair from a CSPRNG, unique per request. `pubR` is the 97-byte uncompressed point (`0x04 \|\| X \|\| Y`). |
+| Link secret `S` | 32 bytes from a CSPRNG, unique per request |
+| Ephemeral key `E` | A P-384 key pair from a CSPRNG, unique per reply. `pubE` is its 97-byte uncompressed point. |
+| KDF | HKDF-SHA-384 |
+| Nonce | 12 bytes from a CSPRNG (the `X-Gone-Nonce` header, as in v1) |
+| Cipher | AES-256-GCM, 16-byte tag |
+
+**Ciphertext body (blob).**
+
+```
+blob   = header || GCM-Encrypt(K, nonce, plaintext, AAD)
+header = pubE   ; 97 bytes
+```
+
+**Key derivation.**
+
+```
+Z   = ECDH(privE, pubR)                    ; the 48-byte X coordinate
+K   = HKDF-SHA-384(IKM = Z || S, salt = empty, info = "gone:v4 aead key" || pubE || pubR, 32 bytes)
+AAD = "gone:v4" || header
+```
+
+`Z` and `S` have fixed lengths, so their concatenation is unambiguous.
+
+- Every rule in §4.3 about validating points, binding both public keys, handling private keys, wiping memory and the single generic decryption error applies unchanged. A wrong link secret is one more cause of that same error.
+- A valid v4 body is at least 113 bytes: the 97-byte header plus the 16-byte tag.
+- Clients **MUST NOT** send `S` to the server in any form. The requester keeps it with the private key, because both are needed to open the reply.
+- Requesters **MUST** create version 4 requests. They **MUST NOT** fall back to version 3, whatever a server says. Clients **SHOULD** still answer and open version 3 requests made before they were upgraded.
+- A requester **MUST** open a reply with the version it put in the link, and refuse a reply labelled with any other version.
+
+**Why.** On 2026-12-30 the ODNI, ONCD, NSA, CISA and NIST published a [follow-up joint statement on post-quantum cryptography](https://www.nist.gov/news-events/news/2026/12/usg-follow-joint-statement-post-quantum-cryptography). It names elliptic curves over prime fields other than P-384 and P-521, P-256 among them, as cryptography to move away from quickly. NIST's [transition schedule](https://csrc.nist.gov/projects/crypto-transitions) now lists curves under 384 bits as deprecated, and disallows them after 2027-12-31 except for legacy use.
+
+**What each part protects against.**
+
+| An attacker who has | Needs, to read a reply |
+| ------------------- | ---------------------- |
+| Only what the server stores or sees | The 256-bit link secret, which it never receives. Breaking P-384, even with a quantum computer, isn't enough. |
+| The reply link, but not the ciphertext | The ciphertext, which only the requester's manage token can claim |
+| Both the reply link and the ciphertext | To break ECDH on P-384. A large quantum computer could. |
+
+The last row is why version 4 is **not** described as post-quantum.
+
+**Direction: ML-KEM.** P-384 is a step, not the destination: the same NIST schedule deprecates it after 2028-12-31, and generally disallows quantum-vulnerable public-key algorithms after 2032-12-31. Once browsers support ML-KEM ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)) in WebCrypto, a new protocol version will use it for the key agreement and close the last row. Gone doesn't ship a JavaScript implementation in the meantime (see [decisions.md](decisions.md#encryption)).
 
 ## 5. Plaintext formats
 
@@ -361,20 +414,25 @@ token       = 43( ALPHA / DIGIT / "-" / "_" )
 The link a requester gives to the person who holds the secret:
 
 ```
-reply-link = base "/reply/" id "#" "v3:" pubkey "." fill
+reply-link = base "/reply/" id "#" ( v4 / v3 )
+v4         = "v4:" pubkey4 "." secret "." fill
+v3         = "v3:" pubkey3 "." fill              ; no longer created
 id         = 32 lowercase hex characters
-pubkey     = strict base64url of pubR, 65 bytes (87 characters)
+pubkey4    = strict base64url of pubR, 97 bytes (130 characters)
+pubkey3    = strict base64url of pubR, 65 bytes (87 characters)
+secret     = strict base64url of S, 32 bytes (43 characters)
 fill       = 43( ALPHA / DIGIT / "-" / "_" )
 ```
 
-- `pubkey` **MUST** decode to exactly 65 bytes whose first byte is `0x04`. Whether it is a point on the curve is checked when the reply is encrypted (§4.3).
+- The public key **MUST** decode to exactly 97 bytes (v4) or 65 bytes (v3) whose first byte is `0x04`. Whether it is a point on the curve is checked when the reply is encrypted (§4.3, §4.4).
+- `secret` is the link secret of §4.4. Clients **MUST NOT** send it anywhere.
 - `fill` is the `fill_token` returned by create (§8.6). Clients **MUST** send it only in the `X-Gone-Fill` header.
-- The parsing rules of §7.2 apply. A `.` separates the two parts; any other character outside the base64url alphabet makes the fragment invalid. A fragment with any version other than `3` is rejected as unsupported.
+- The parsing rules of §7.2 apply. A `.` separates the parts; any other character outside the base64url alphabet makes the fragment invalid. A fragment with any version other than `3` or `4` is rejected as unsupported.
 - Clients **MUST** validate the id and the whole fragment **before** sending any request.
 
 ### 7.5 No requester link
 
-The requester has no link of their own. The `manage_token` and private key stay on the device that created the request and are never put in a URL: the web client keeps them in IndexedDB (the key as a non-extractable `CryptoKey`), and the `gone` CLI in an owner-only file in its config directory. Losing that storage loses the request; the requester makes a new one.
+The requester has no link of their own. The `manage_token` and private key stay on the device that created the request and are never put in a URL. The requester also keeps the reply link, whose link secret is needed to open a v4 reply; the link alone opens nothing. The web client keeps them in IndexedDB (the key as a non-extractable `CryptoKey`), and the `gone` CLI in an owner-only file in its config directory. Losing that storage loses the request; the requester makes a new one.
 
 ## 8. HTTP exchange
 
@@ -392,7 +450,7 @@ The full endpoint reference, including status codes, is in [docs/api.md](api.md)
 - Each `X-Gone-*` header **MUST** appear exactly once. A missing, empty, or repeated header gets `400 missing required headers`.
 - If a present version or nonce header breaks a rule, the server **MUST** respond with `400` and `invalid version` or `invalid nonce`. The application service repeats the same checks, so only valid metadata is ever stored.
 - The server never inspects the body beyond its length, and never parses the v2 header (§4.2). It **MAY** reject bodies shorter than the tag.
-- An operator **MAY** require a passphrase. The server then rejects version 1 with `403 passphrase required`, before reading the body. Replies (§8.6) are unaffected: v3 has no passphrase factor. Clients learn the setting from `GET /api/policy`, which also carries an advisory file limit the server cannot check, since the file count is encrypted (§5).
+- An operator **MAY** require a passphrase. The server then rejects version 1 with `403 passphrase required`, before reading the body. Replies (§8.6) are unaffected: v3 and v4 have no passphrase factor. Clients learn the setting from `GET /api/policy`, which also carries an advisory file limit the server cannot check, since the file count is encrypted (§5), and `request_version`, the newest reply version the server accepts (§8.6).
 - The `201` body carries `id`, `expires_at`, and `manage_token`. The token is 32 bytes from a CSPRNG, encoded as strict base64url (43 characters). The server stores only its SHA-256 and can never return it again.
 
 ### 8.2 Claim: `GET /api/secret/{id}`
@@ -442,18 +500,20 @@ The request endpoints live under `/api/request`. A request is **open** until it 
 | --------------- | ------------ | ------- |
 | `POST /api/request` | none | Create. Carries `X-Gone-TTL` (a Go duration within `[MinTTL, MaxTTL]`) and no body. `201 {id, expires_at, manage_token, fill_token}`. |
 | `GET /api/request/{id}` | `X-Gone-Fill` | Open check for the reply page. `200 {state:"open", expires_at}`. |
-| `PUT /api/request/{id}/reply` | `X-Gone-Fill` | Send the reply. Headers as §8.1 except that `X-Gone-Version` **MUST** be `3` and there is no `X-Gone-TTL`. `201 {expires_at}`. |
+| `PUT /api/request/{id}/reply` | `X-Gone-Fill` | Send the reply. Headers as §8.1 except that `X-Gone-Version` **MUST** be `4`, or `3` for a v3 link, and there is no `X-Gone-TTL`. `201 {expires_at}`. |
 | `GET /api/request/{id}/status` | `X-Gone-Manage` | `200 {state:"waiting"\|"ready", created_at, expires_at}`. |
 | `GET /api/request/{id}/reply` | `X-Gone-Manage` | Claim the reply, exactly as §8.2. A retry also sends `X-Gone-Claim`. |
 | `DELETE /api/request/{id}/reply` | `X-Gone-Claim` | Acknowledge, exactly as §8.3. |
 | `POST /api/request/{id}/revoke` | `X-Gone-Manage` | Cancel the request or delete an unopened reply. `204`. |
 
-- Both tokens are 32 bytes from a CSPRNG, encoded as strict base64url (43 characters). The server stores only their SHA-256 and can never return them again. It never sees `pubR`, the requester's label, or anything in the reply link's fragment.
+- Both tokens are 32 bytes from a CSPRNG, encoded as strict base64url (43 characters). The server stores only their SHA-256 and can never return them again. It never sees `pubR`, the link secret, the requester's label, or anything in the reply link's fragment.
 - Each request accepts **one** reply. The change from open to ready is atomic: of two concurrent replies, exactly one gets `201` and the other `404`.
 - When a reply arrives, its expiry is reset to the reply time plus the request's original TTL, so a reply sent near the end of the window still gets the full time.
 - The open check and status are read-only. They **MUST NOT** change, extend or delete anything, so polling costs no writes.
 - A reply can be claimed only with the request's manage token. `GET /api/secret/{id}` never returns a reply, so knowing the ID alone is never enough to burn it.
 - Revoke wins over an active claim, as in §8.5.
+- The server can't tell which version a request was made for, because it never sees the link. The person replying uses the version in the link, and the requester checks it (§4.4).
+- `GET /api/policy` reports `request_version`: the newest reply version the server accepts. A server without the field predates version 4. A client **MUST NOT** create a request on a server that doesn't accept the version it would put in the link, since the reply would be refused.
 
 ## 9. Test vectors
 
@@ -464,10 +524,12 @@ The request endpoints live under `/api/request`. A request is **open** until it 
 | `aead_v1.json` | §4.1: encryption with a fixed nonce, plus decryption failures |
 | `aead_v2.json` | §4.2: NFC, PBKDF2, HKDF and encryption with a fixed salt and nonce, plus malformed, invalid-passphrase and decryption failures |
 | `aead_v3.json` | §4.3: ECDH, HKDF and encryption with fixed P-256 keys and nonce, plus decryption failures |
+| `aead_v4.json` | §4.4: ECDH, HKDF and encryption with fixed P-384 keys, link secret and nonce, plus decryption failures |
 | `envelope_gone2.json` | §5: canonical encoding, decoding, rejection cases |
 | `fragment_v1.json` | §2, §7: fragment parsing |
 | `fragment_v2.json` | §7: v2 fragment parsing |
-| `fragment_v3.json` | §7.4: reply fragment parsing |
+| `fragment_v3.json` | §7.4: v3 reply fragment parsing |
+| `fragment_v4.json` | §7.4: v4 reply fragment parsing |
 | `sanitize.json` | §6: file names and MIME types |
 | `server_headers.json` | §8.1: version and nonce header acceptance |
 

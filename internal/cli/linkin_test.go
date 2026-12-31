@@ -12,7 +12,7 @@ var (
 	testID          = strings.Repeat("0f", 16)
 	testSecretLink  = "https://app.getgone.dev/secret/" + testID + "#v1:OwCB6YyKW8_dL2kTNRJXbOsx8GkCQ9MgSLt2iuzfL1w"
 	testManageLink  = "https://app.getgone.dev/manage/" + testID + "#" + strings.Repeat("Q", 42) + "A"
-	testRequestLink = "https://app.getgone.dev/reply/" + testID + "#v3:B" + strings.Repeat("A", 86) + "." + strings.Repeat("Q", 42) + "A"
+	testRequestLink = "https://app.getgone.dev/reply/" + testID + "#v4:B" + strings.Repeat("A", 129) + "." + strings.Repeat("A", 43) + "." + strings.Repeat("Q", 42) + "A"
 )
 
 // TestTestLinks checks that the links the tests below start from are

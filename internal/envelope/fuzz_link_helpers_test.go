@@ -21,9 +21,11 @@ func fuzzParseReplyFragmentOne(t *testing.T, s string) {
 		checkFragmentFuzzError(t, err)
 		return
 	}
-	again, err := NewReplyFragment(f.PublicKey, f.Fill.String())
-	if err != nil || f.String() != s || again.String() != s ||
-		len(f.PublicKey) != domain.V3PublicKeySize || f.PublicKey[0] != 0x04 {
+	keySize, secretSize := domain.V4PublicKeySize, domain.V4LinkSecretSize
+	if f.Version == domain.ProtocolV3 {
+		keySize, secretSize = domain.V3PublicKeySize, 0
+	}
+	if f.String() != s || len(f.PublicKey) != keySize || f.PublicKey[0] != 0x04 || len(f.LinkSecret) != secretSize {
 		t.Fatalf("accepted non-canonical reply fragment %q (%v)", s, err)
 	}
 }

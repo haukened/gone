@@ -9,7 +9,6 @@ import (
 
 	"github.com/haukened/gone/v3/internal/config"
 	"github.com/haukened/gone/v3/internal/domain"
-	"github.com/haukened/gone/v3/internal/envelope"
 	"github.com/haukened/gone/v3/internal/httpx"
 )
 
@@ -19,12 +18,9 @@ import (
 // /api/request/{id} routes still work on it afterwards.
 func TestReplyRowsUnreachableThroughSecretRoute(t *testing.T) {
 	srv := newRequestServer(t)
-	priv, err := envelope.NewRequestKey()
-	if err != nil {
-		t.Fatal(err)
-	}
 	c := requestCreate(t, srv.URL)
-	if code := requestReply(t, srv.URL, c, priv.PublicKey().Bytes(), []byte("reply")); code != http.StatusCreated {
+	_, frag := requestKeys(t, domain.ProtocolV4, c.FillToken)
+	if code := requestReply(t, srv.URL, c, frag, []byte("reply")); code != http.StatusCreated {
 		t.Fatalf("reply = %d", code)
 	}
 	claim := requestDo(t, http.MethodGet, srv.URL+"/api/request/"+c.ID+"/reply", nil, httpx.HeaderManage, c.ManageToken)

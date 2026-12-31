@@ -6,11 +6,11 @@ applyTo: '**/*.js'
 Purpose: Keep frontend code small, secure, maintainable, dependency‑light, and friendly to static analysis.
 Target Runtime: Evergreen modern browsers (Chromium, Firefox, Safari) – ES2020+ features allowed when natively supported without polyfills.
 ECMAScript Baseline: ES2022 (`eslint.config.cjs` `ecmaVersion`). Later features may be used only when the ESLint ruleset and all target browsers support them without polyfills. Always `use strict` in non-module files. Forbid `eval`, `new Function`, and dynamic imports from untrusted sources.
-Files: `web/js/` holds small single-responsibility scripts (no bundler). Each is an IIFE that exposes at most one `window.gone*` namespace; load order is set by the `<script>` tags in `web/*.tmpl.html`: a module's dependencies load before it. The i18n parts (`i18nPattern.js` … `i18nLocale.js` → `i18n.js`) load in `<head>` from `partials.tmpl.html`; each page then loads the crypto parts (`cryptoEncoding.js` → `cryptoCore.js` → `cryptoCipher.js` → `cryptoV2*.js` → `crypto.js`, plus `cryptoV3.js` on request and reply pages) → `util.js` → `fileMeta.js` → `envelopeHeader.js` → `envelope.js` → flow modules → the page entry point (`submit.js`, `consume.js`, `manage.js`, `request.js`, `requestDetail.js`). When a file outgrows the complexity budget, split it into parts that load first and keep the original namespace as a facade that re-exports them (e.g. `consumeApi.js` over `consumeApi*.js`), so consumers do not change; shared helpers such as `goneUtil.showView` replace copied code.
+Files: `web/js/` holds small single-responsibility scripts (no bundler). Each is an IIFE that exposes at most one `window.gone*` namespace; load order is set by the `<script>` tags in `web/*.tmpl.html`: a module's dependencies load before it. The i18n parts (`i18nPattern.js` … `i18nLocale.js` → `i18n.js`) load in `<head>` from `partials.tmpl.html`; each page then loads the crypto parts (`cryptoEncoding.js` → `cryptoCore.js` → `cryptoCipher.js` → `cryptoV2*.js` → `crypto.js`, plus `cryptoV4.js` on request and reply pages, with `cryptoV3.js` and `cryptoReply.js` where replies are sent or opened) → `util.js` → `fileMeta.js` → `envelopeHeader.js` → `envelope.js` → flow modules → the page entry point (`submit.js`, `consume.js`, `manage.js`, `request.js`, `requestDetail.js`). When a file outgrows the complexity budget, split it into parts that load first and keep the original namespace as a facade that re-exports them (e.g. `consumeApi.js` over `consumeApi*.js`), so consumers do not change; shared helpers such as `goneUtil.showView` replace copied code.
 Tests: zero-dependency `node:test` suites live in `test/js/` (run `task test-js`). Every new or changed module needs tests; keep coverage at 100% lines. The unit tests load scripts through `test/js/harness.js`, not the templates, so a new or reordered `<script>` tag is covered by the browser end-to-end tests in `test/e2e/` (Playwright; run `task e2e`), which load every page under the real CSP.
 
 ## Core Principles
-1. Security First: Never send plaintext secrets or keys to the server; key only lives in the URL fragment. Avoid logging sensitive data. Keep crypto primitives minimal and on WebCrypto only: AES‑256‑GCM, PBKDF2‑SHA‑256 and HKDF‑SHA‑256 (v2 passphrases), ECDH P‑256 (v3 requests).
+1. Security First: Never send plaintext secrets or keys to the server; key only lives in the URL fragment. Avoid logging sensitive data. Keep crypto primitives minimal and on WebCrypto only: AES‑256‑GCM, PBKDF2‑SHA‑256 and HKDF‑SHA‑256 (v2 passphrases), ECDH P‑384 with HKDF‑SHA‑384 (v4 requests; P‑256 only for v3 requests made earlier).
 2. Minimalism: No bundler or build-time module system. Split into a new file only when it materially reduces complexity or groups a single responsibility.
 3. Stability: Avoid experimental APIs unless widely shipped. No external JS dependencies unless a critical security or standards need.
 4. Deterministic Refactors: Any complexity or size reduction should preserve observable behavior and timing logging semantics.
@@ -46,11 +46,12 @@ Tests: zero-dependency `node:test` suites live in `test/js/` (run `task test-js`
 - AES‑GCM with 12‑byte nonce and 32‑byte key in every version (`docs/protocol.md` §4):
   - v1: a random key; AAD `gone:v1`.
   - v2 (passphrase): the key comes from HKDF‑SHA‑256 over the link key and PBKDF2‑SHA‑256 of the passphrase; AAD is `gone:v2` plus the 21‑byte KDF header (`cryptoV2*.js`, §4.2).
-  - v3 (request replies): ECDH P‑256 between the requester's key and a fresh ephemeral key, then HKDF‑SHA‑256; AAD is `gone:v3` plus the ephemeral public key (`cryptoV3.js`, §4.3).
+  - v3 (request replies): ECDH P‑256 between the requester's key and a fresh ephemeral key, then HKDF‑SHA‑256; AAD is `gone:v3` plus the ephemeral public key (`cryptoV3.js`, §4.3). Only for requests made before v4.
+  - v4 (request replies): ECDH P‑384, then HKDF‑SHA‑384 over the shared secret and the link secret; AAD is `gone:v4` plus the ephemeral public key (`cryptoV4.js`, §4.4). `cryptoReply.js` picks v3 or v4 from the reply link, never from the server.
 - Fresh nonce per encryption. Never reuse.
 - Link fragments, never transmitted to the server (all unpadded base64url):
   - share link: `/secret/{id}#v1:<key>` or `#v2:<key>`;
-  - reply link: `/reply/{id}#v3:<public key>.<fill token>`;
+  - reply link: `/reply/{id}#v4:<public key>.<link secret>.<fill token>`;
   - manage link: `/manage/{id}#<manage token>` (no version).
 - Enforce key length on import; throw early on mismatch.
 - Verify version header before decrypt.

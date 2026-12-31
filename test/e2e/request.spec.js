@@ -14,7 +14,7 @@ async function createRequest(page, label) {
   await page.locator('#create-request-btn').click();
   await expect(page.locator('#view-created')).toBeVisible();
   const link = await page.locator('#reply-link').inputValue();
-  expect(link).toMatch(/\/reply\/[0-9a-f]{32}#v3:/);
+  expect(link).toMatch(/\/reply\/[0-9a-f]{32}#v4:[\w-]{130}\.[\w-]{43}\.[\w-]{43}$/);
   return link;
 }
 

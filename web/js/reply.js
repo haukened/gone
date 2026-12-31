@@ -1,18 +1,19 @@
 'use strict';
 
-// The reply page, /reply/{id}#v3:<pubkey>.<fill>: the person who holds the
-// secret answers a request. The fragment is validated before any request,
+// The reply page, /reply/{id}#v4:<pubkey>.<link secret>.<fill>: the person
+// who holds the secret answers a request. The fragment is validated before any request,
 // then a read-only check confirms the request is still open, so nobody types
 // a secret into a dead link. It then provides window.goneSubmitTarget, which
 // the shared send-form scripts (loaded after this one) use to encrypt to the
-// requester's public key (protocol v3) and PUT the single reply.
+// requester's public key and link secret (protocol v4, or v3 for an older
+// link) and PUT the single reply.
 (function replyFlow() {
   if (window.goneSubmitTarget) return;
   const util = window.goneUtil;
   const i18n = window.goneI18n;
-  const v3 = window.goneCryptoV3;
+  const replies = window.goneCryptoReply;
   const uploader = window.goneUpload;
-  if (!util || !util.allPresent([i18n, v3, uploader, window.goneCrypto, document.getElementById('view-sent')])) return;
+  if (!util || !util.allPresent([i18n, replies, uploader, window.goneCrypto, document.getElementById('view-sent')])) return;
 
   const ID_RE = /^[0-9a-f]{32}$/;
   const VIEWS = ['check', 'compose', 'sent', 'gone'];
@@ -52,7 +53,7 @@
     const id = parts[parts.length - 1];
     if (!ID_RE.test(id)) return { problem: BAD_LINK };
     try {
-      return { id: id, frag: v3.parseReplyFragment(String(location.hash).replace(/^#/, '')) };
+      return { id: id, frag: replies.parse(String(location.hash).replace(/^#/, '')) };
     } catch (e) {
       return { problem: e.code === 'unsupported_version' ? NEWER : BAD_LINK };
     }
@@ -102,7 +103,7 @@
         const link = ref.link;
         const plaintext = await uploader.buildPlaintext(message, files);
         try {
-          return { encResult: await v3.encryptV3(plaintext, link.frag.publicKey) };
+          return { encResult: await replies.encrypt(plaintext, link.frag) };
         } catch (e) {
           if (e.code === 'invalid_key') e.userMessage = BAD_KEY;
           throw e;
@@ -113,7 +114,7 @@
       upload: async function (enc, onProgress) {
         const link = ref.link;
         const headers = {
-          'X-Gone-Version': String(v3.version),
+          'X-Gone-Version': String(link.frag.version),
           'X-Gone-Nonce': window.goneCrypto.b64urlEncode(enc.encResult.nonce),
           'X-Gone-Fill': link.frag.fill,
           'Content-Type': 'application/octet-stream'
@@ -144,7 +145,7 @@
 
   function setUp() {
     const link = readLink();
-    // The key and fill token now live only in memory; a reload shows the bad-link page.
+    // The key, link secret and fill token now live only in memory; a reload shows the bad-link page.
     util.clearFragment();
     if (link.problem) {
       window.addEventListener('hashchange', onHashChange);

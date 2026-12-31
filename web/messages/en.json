@@ -348,7 +348,7 @@
 	"about.requests.heading": "Requesting a secret",
 	"about.requests.li1": "Need a secret from someone? {#link}Request a secret{/link} makes a link for you to send them. They type the secret on that page, and it comes back to you.",
 	"about.requests.li2": "Your browser makes a key pair. The private key is stored in this browser in a form no web page can read out, so the reply can only be opened here, even after you close and reopen the browser. The public key travels in the link’s fragment, which never reaches the server.",
-	"about.requests.li3": "Their browser encrypts the reply to your public key (ECDH P-256, then AES-256-GCM). The server stores only ciphertext and can’t read it, and each request takes one reply.",
+	"about.requests.li3": "Their browser encrypts the reply to your public key and a random secret in the link that never reaches the server (ECDH P-384, then AES-256-GCM). The server stores only ciphertext and can’t read it, and each request takes one reply.",
 	"about.requests.li4": "Your label for a request stays in this browser. The server only learns how long to wait.",
 	"about.requests.li5": "Anyone with the request link can send the one reply, so send it only to the right person. If you’re answering a request, check it came from who you expect.",
 	"about.requests.li6": "Clearing this site’s data, or using a private window, loses your requests. Make a new one if that happens.",

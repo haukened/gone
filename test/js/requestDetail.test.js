@@ -10,20 +10,33 @@ const { detailPage } = require('./requestPage');
 
 const ID = 'a'.repeat(32);
 const TOKEN = 'T'.repeat(42) + 'A';
-const MODULES = ['crypto', 'cryptoV3', 'util', 'fileMeta', 'envelope', 'icons', 'consumeApi', 'consumeView', 'consumeOpener',
+const MODULES = ['crypto', 'cryptoV3', 'cryptoV4', 'cryptoReply', 'util', 'fileMeta', 'envelope', 'icons', 'consumeApi', 'consumeView', 'consumeOpener',
   'requestStore', 'requestApi', 'requestPoll', 'requestDetailView'];
 const json = (status, body) => () => Object.assign(fakeResponse({ status }), { json: async () => body });
 const status = (state) => json(200, { state, created_at: '2029-12-31T23:00:00Z', expires_at: '2030-01-01T00:00:00Z' });
 const flush = () => new Promise((r) => setImmediate(r));
 
+const FILL = 'F'.repeat(42) + 'A';
+
+// makeKeys returns a request's keys and reply-link fragment. version 3 makes
+// them as a page without protocol v4 did.
+async function makeKeys(version) {
+  if (version === 3) {
+    const keys = await window.goneCryptoV3.generateKeyPair();
+    return { keys, fragment: window.goneCryptoV3.replyFragment(keys.publicKey, FILL) };
+  }
+  const keys = await window.goneCryptoV4.generateKeys();
+  return { keys, fragment: window.goneCryptoV4.replyFragment(keys.publicKey, keys.linkSecret, FILL) };
+}
+
 // makeEntry stores a request with a real key pair and returns it.
-async function makeEntry(idb, extra) {
+async function makeEntry(idb, extra, version) {
   reset('https://gone.test/', { indexedDB: idb });
-  load('crypto', 'cryptoV3', 'requestStore');
-  const keys = await window.goneCryptoV3.generateKeyPair();
+  load('crypto', 'cryptoV3', 'cryptoV4', 'cryptoReply', 'requestStore');
+  const { keys, fragment } = await makeKeys(version);
   const entry = Object.assign({
     id: ID, label: 'DB', createdAt: Date.now(), expiresAt: Date.now() + 3600000, manageToken: TOKEN,
-    replyLink: `https://gone.test/reply/${ID}#v3:x.y`, publicKey: keys.publicKey, privateKey: keys.privateKey, state: 'waiting'
+    replyLink: `https://gone.test/reply/${ID}#${fragment}`, publicKey: keys.publicKey, privateKey: keys.privateKey, state: 'waiting'
   }, extra);
   await window.goneRequestStore.put(entry);
   return entry;
@@ -31,16 +44,17 @@ async function makeEntry(idb, extra) {
 
 // replyResponse encrypts message to entry and returns a claim response.
 async function replyResponse(entry, message, headers) {
-  const enc = await window.goneCryptoV3.encryptV3(message, entry.publicKey);
+  const frag = window.goneCryptoReply.parse(entry.replyLink.split('#')[1]);
+  const enc = await window.goneCryptoReply.encrypt(message, frag);
   const nonce = Buffer.from(enc.nonce).toString('base64url');
-  const h = Object.assign({ 'X-Gone-Version': '3', 'X-Gone-Nonce': nonce, 'X-Gone-Claim': 'C'.repeat(43), 'Content-Length': String(enc.ciphertext.length) }, headers);
+  const h = Object.assign({ 'X-Gone-Version': String(frag.version), 'X-Gone-Nonce': nonce, 'X-Gone-Claim': 'C'.repeat(43), 'Content-Length': String(enc.ciphertext.length) }, headers);
   return () => fakeResponse({ status: 200, headers: h, chunks: [enc.ciphertext] });
 }
 
 async function boot(t, opts) {
   const o = opts || {};
   const idb = fakeIndexedDB();
-  const entry = o.noEntry ? null : await makeEntry(idb, o.entry);
+  const entry = o.noEntry ? null : await makeEntry(idb, o.entry, o.version);
   const handlers = typeof o.fetch === 'function' ? await o.fetch(entry) : (o.fetch || []);
   const env = reset(`https://gone.test/request/${o.id || ID}`, { indexedDB: idb });
   const $ = detailPage(env);
@@ -83,8 +97,17 @@ test('a ready reply opens with this browser’s key and is then forgotten', asyn
   assert.equal(await b.store.get(ID), undefined);
 });
 
+test('a request made before protocol v4 still opens', async (t) => {
+  const b = await boot(t, { version: 3, fetch: async (entry) => [status('ready'), await replyResponse(entry, 'older'), json(204, {})] });
+  await waitFor(() => !b.$('view-open').hidden);
+  b.$('open-secret').click();
+  await waitFor(() => !b.$('view-revealed').hidden);
+  b.$('show-secret').click();
+  assert.equal(b.$('secret-output').textContent, 'older');
+});
+
 test('a reply that fails to decrypt is reported and nothing is acknowledged', async (t) => {
-  const b = await boot(t, { fetch: async (entry) => [status('ready'), await replyResponse(entry, 'x', { 'X-Gone-Version': '2' })] });
+  const b = await boot(t, { fetch: async (entry) => [status('ready'), await replyResponse(entry, 'x', { 'X-Gone-Version': '3' })] });
   await waitFor(() => !b.$('view-open').hidden);
   b.$('open-secret').click();
   await waitFor(() => !b.$('consume-error').hidden);

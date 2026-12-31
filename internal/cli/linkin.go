@@ -15,7 +15,7 @@ type linkKind int
 const (
 	secretLinkKind  linkKind = iota // /secret/<id>#v1:… for get
 	manageLinkKind                  // /manage/<id>#… for status and revoke
-	requestLinkKind                 // /reply/<id>#v3:… for reply
+	requestLinkKind                 // /reply/<id>#v4:… for reply
 )
 
 // linkKinds maps each kind to its path prefix, its name in errors, what it

@@ -33,6 +33,7 @@ type diffReq struct {
 	Op         string `json:"op"`
 	Version    uint8  `json:"version,omitempty"`
 	Key        string `json:"key,omitempty"`
+	Secret     string `json:"secret,omitempty"`
 	Fragment   string `json:"fragment,omitempty"`
 	Passphrase string `json:"passphrase,omitempty"`
 	Message    string `json:"message,omitempty"`
@@ -47,6 +48,7 @@ type diffReply struct {
 	Files   []jsFile `json:"files"`
 	Version uint8    `json:"version"`
 	Key     []byte   `json:"key"`
+	Secret  []byte   `json:"secret"`
 	Fill    string   `json:"fill"`
 	Nonce   []byte   `json:"nonce"`
 	Body    []byte   `json:"body"`

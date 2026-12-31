@@ -157,10 +157,11 @@ func appendAEADV3Negatives(t *testing.T, v aeadV3Vectors, privR *ecdh.PrivateKey
 
 // replyFragmentCase is one reply-fragment parsing vector.
 type replyFragmentCase struct {
-	Input string `json:"input"`
-	Key   string `json:"key,omitempty"`
-	Fill  string `json:"fill,omitempty"`
-	Error string `json:"error,omitempty"`
+	Input      string `json:"input"`
+	Key        string `json:"key,omitempty"`
+	LinkSecret string `json:"link_secret,omitempty"`
+	Fill       string `json:"fill,omitempty"`
+	Error      string `json:"error,omitempty"`
 }
 
 // fragmentV3Inputs are the reply fragment cases.
@@ -187,7 +188,7 @@ func fragmentV3Inputs(t *testing.T) []string {
 		"v3:" + pub + "." + fill + "." + fill,
 		"v3:" + pub + "%2E" + fill,
 		"v1:" + pub + "." + fill,
-		"v4:" + pub + "." + fill,
+		"v5:" + pub + "." + fill,
 		"v3:" + strings.Repeat("A", 600),
 		"v3:" + pub + "." + fill[:42] + "B",
 		"v3:" + domain.EncodeB64URL(hybridPoint(p256Key(t, seq(0x01, 32)).PublicKey().Bytes())) + "." + fill,
@@ -208,7 +209,7 @@ func buildReplyFragments(ins []string) []replyFragmentCase {
 		if err != nil {
 			c.Error = errCode(err)
 		} else {
-			c.Key, c.Fill = hx(f.PublicKey), f.Fill.String()
+			c.Key, c.LinkSecret, c.Fill = hx(f.PublicKey), hx(f.LinkSecret), f.Fill.String()
 		}
 		out[i] = c
 	}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/haukened/gone/v3/internal/client"
+	"github.com/haukened/gone/v3/internal/domain"
 	"github.com/haukened/gone/v3/internal/envelope"
 )
 
@@ -14,6 +15,9 @@ const msgSignInRequired = "this server requires signing in through its web page;
 
 // msgPolicyNeedsPhrase explains a server's passphrase policy and the fix.
 const msgPolicyNeedsPhrase = "this server requires a passphrase; add --passphrase-generate, --passphrase-prompt or --passphrase-file"
+
+// msgRequestsTooOld explains why no request can be made on an old server.
+const msgRequestsTooOld = "this server runs an older version of Gone that can't accept replies to this version's requests; ask its operator to update it"
 
 // serverPolicy fetches the operator policy of cl's server. A server older
 // than v3.12 has no policy route, which means no passphrase rule and the
@@ -82,7 +86,7 @@ func checkSendPolicy(o sendOpts, p client.Policy) error {
 }
 
 // checkRequestPolicy refuses "gone request" on a server that requires
-// sign-in, before a key pair is made or anything is saved.
+// sign-in or is too old to accept a reply to a new request, before a key pair is made or anything is saved.
 //
 // Parameters:
 //   - ctx: request context.
@@ -96,6 +100,9 @@ func checkRequestPolicy(ctx context.Context, cl *client.Client) error {
 	}
 	if p.SignInRequired {
 		return policyErrorf(msgSignInRequired)
+	}
+	if p.RequestVersion < int(domain.LatestReplyVersion) {
+		return policyErrorf(msgRequestsTooOld)
 	}
 	return nil
 }

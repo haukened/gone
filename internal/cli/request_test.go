@@ -73,14 +73,14 @@ func TestRequestReplyOpenRoundTrip(t *testing.T) {
 	srv := newGoneServer(t, te)
 	created := requestJSON(t, te, srv.URL, "--label", "  Staging DB  ", "--ttl", "30m")
 	link, id := created["link"], created["id"]
-	if !strings.HasPrefix(link, srv.URL+"/reply/"+id+"#v3:") || created["label"] != "Staging DB" || created["expires_at"] == "" {
+	if !strings.HasPrefix(link, srv.URL+"/reply/"+id+"#v4:") || created["label"] != "Staging DB" || created["expires_at"] == "" {
 		t.Fatalf("created = %v", created)
 	}
 	if _, err := envelope.ParseReplyLink(link); err != nil {
 		t.Fatalf("link does not parse: %v", err)
 	}
 	rows := savedRows(t, te)
-	if len(rows) != 1 || rows[0].ID != id || len(rows[0].PrivateKey) != 32 || rows[0].Label != "Staging DB" {
+	if len(rows) != 1 || rows[0].ID != id || len(rows[0].PrivateKey) != 48 || rows[0].Label != "Staging DB" {
 		t.Fatalf("saved rows = %+v", rows)
 	}
 
@@ -319,9 +319,9 @@ func TestReplyRejectsBadLinks(t *testing.T) {
 	srv := newGoneServer(t, te)
 	created := requestJSON(t, te, srv.URL)
 	link, _ := envelope.ParseReplyLink(created["link"])
-	bad := make([]byte, 65)
+	bad := make([]byte, 97)
 	bad[0] = 4
-	frag, err := envelope.NewReplyFragment(bad, link.Fragment.Fill.String())
+	frag, err := envelope.NewReplyFragment(bad, link.Fragment.LinkSecret, link.Fragment.Fill.String())
 	if err != nil {
 		t.Fatal(err)
 	}

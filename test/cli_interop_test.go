@@ -28,6 +28,7 @@ type jsMsg struct {
 	Passphrase string   `json:"passphrase,omitempty"`
 	Version    uint8    `json:"version,omitempty"`
 	Key        string   `json:"key,omitempty"`
+	Secret     string   `json:"secret,omitempty"`
 	Nonce      []byte   `json:"nonce,omitempty"`
 	Body       []byte   `json:"body,omitempty"`
 	Private    string   `json:"private,omitempty"`

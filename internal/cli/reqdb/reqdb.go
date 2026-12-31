@@ -68,8 +68,8 @@ type Row struct {
 	Origin      string    // server origin the request was made on
 	Label       string    // the requester's own note; never sent anywhere
 	ManageToken string    // authorizes status, the claim, and cancel
-	PrivateKey  []byte    // raw P-256 scalar
-	ReplyLink   string    // the link to send; it cannot open anything
+	PrivateKey  []byte    // raw P-384 scalar; P-256 when ReplyLink is v3
+	ReplyLink   string    // the link to send; its fragment also holds the version and link secret needed to open the reply
 	State       string    // StateWaiting or StateReady, as last seen
 	CreatedAt   time.Time // when the request was made
 	ExpiresAt   time.Time // reply deadline, or the reply's own expiry once ready

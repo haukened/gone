@@ -235,8 +235,8 @@ var leakCases = []leakCase{
 }
 
 // request makes a request on origin and records everything about it that
-// must never be printed afterwards: the reply link's fill token and public
-// key, the request ID, and the saved manage token and private key.
+// must never be printed afterwards: the reply link's fill token, link
+// secret and public key, the request ID, and the saved manage token and private key.
 //
 // Parameters:
 //   - origin: server URL.
@@ -251,10 +251,14 @@ func (l *leakEnv) request(origin string) (string, string) {
 		l.t.Fatal(err)
 	}
 	n := len(l.secrets)
-	frag, _ := strings.CutPrefix(u.Fragment, "v3:")
-	pub, fill, _ := strings.Cut(frag, ".")
-	l.secrets[key("reply public key", n)] = pub
-	l.secrets[key("fill token", n)] = fill
+	frag, _ := strings.CutPrefix(u.Fragment, "v4:")
+	parts := strings.Split(frag, ".")
+	if len(parts) != 3 {
+		l.t.Fatalf("fragment has %d parts", len(parts))
+	}
+	l.secrets[key("reply public key", n)] = parts[0]
+	l.secrets[key("link secret", n)] = parts[1]
+	l.secrets[key("fill token", n)] = parts[2]
 	l.secrets[key("request id", n)] = raw["id"]
 	for _, r := range savedRows(l.t, l.te) {
 		if r.ID == raw["id"] {
@@ -360,7 +364,7 @@ func TestRequestListNeverPrintsKeys(t *testing.T) {
 	}
 	requireNoLeak(t, "list text", l)
 	for k := range l.secrets {
-		if strings.HasPrefix(k, "reply public key") || strings.HasPrefix(k, "fill token") || strings.HasPrefix(k, "request id") {
+		if strings.HasPrefix(k, "reply public key") || strings.HasPrefix(k, "fill token") || strings.HasPrefix(k, "link secret") || strings.HasPrefix(k, "request id") {
 			delete(l.secrets, k)
 		}
 	}

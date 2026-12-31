@@ -109,7 +109,8 @@ func ValidateProtocol(v uint8, nonce string) error {
 }
 
 // Protocol version 3 parameters (docs/protocol.md §4.3). v3 encrypts a reply
-// to a requester's ECDH P-256 public key. It is valid only on the request
+// to a requester's ECDH P-256 public key. New requests use v4; v3 remains so
+// that requests already waiting can be answered and opened. It is valid only on the request
 // reply route, never for a secret created with POST /api/secret, so it is
 // deliberately not in Supported.
 const (
@@ -126,23 +127,55 @@ const (
 	V3HeaderSize = V3PublicKeySize
 )
 
-// ParseReplyVersion parses a protocol version like ParseVersion, but accepts
-// only the reply protocol (ProtocolV3).
+// Protocol version 4 parameters (docs/protocol.md §4.4). v4 replaces v3 for
+// new requests: ECDH on P-384, plus a random link secret mixed into the key,
+// which the server never sees. Like v3 it is valid only on the reply route.
+const (
+	// ProtocolV4 is the P-384 and link secret reply protocol version.
+	ProtocolV4 uint8 = 4
+	// AADv4 is the AAD prefix for v4; the full AAD is AADv4 || header.
+	AADv4 = "gone:v4"
+	// V4HKDFInfo is the HKDF info prefix that derives the v4 AEAD key; the
+	// full info is V4HKDFInfo || pubE || pubR.
+	V4HKDFInfo = "gone:v4 aead key"
+	// V4PublicKeySize is the length of an uncompressed P-384 point.
+	V4PublicKeySize = 97
+	// V4HeaderSize is the v4 header length: the ephemeral public key.
+	V4HeaderSize = V4PublicKeySize
+	// V4LinkSecretSize is the length of the random secret in the reply link.
+	V4LinkSecretSize = 32
+	// LatestReplyVersion is the version new requests use, and the newest one
+	// the server accepts on the reply route.
+	LatestReplyVersion = ProtocolV4
+)
+
+// supportedReply reports whether v is a reply protocol version.
 //
 // Parameters:
-//   - s: the version string from X-Gone-Version.
+//   - v: protocol version.
 //
-// Returns ProtocolV3, or ErrInvalidVersion.
-func ParseReplyVersion(s string) (uint8, error) {
-	n, ok := parseCanonicalDecimal(s, 3)
-	if !ok || n != int(ProtocolV3) {
-		return 0, ErrInvalidVersion
-	}
-	return ProtocolV3, nil
+// Returns true for ProtocolV3 and ProtocolV4.
+func supportedReply(v uint8) bool {
+	return v == ProtocolV3 || v == ProtocolV4
 }
 
-// ValidateReplyProtocol checks reply metadata: the version must be
-// ProtocolV3 and the nonce strict base64url of NonceSize bytes.
+// ParseReplyVersion parses a protocol version like ParseVersion, but accepts
+// only the reply protocols (ProtocolV3 and ProtocolV4).
+//
+// Parameters:
+//   - s: the version string, from X-Gone-Version or a reply link.
+//
+// Returns the version, or ErrInvalidVersion.
+func ParseReplyVersion(s string) (uint8, error) {
+	n, ok := parseCanonicalDecimal(s, 3)
+	if !ok || n > 255 || !supportedReply(uint8(n)) { // #nosec G115 -- n <= 255 checked first
+		return 0, ErrInvalidVersion
+	}
+	return uint8(n), nil // #nosec G115 -- n <= 255 checked above
+}
+
+// ValidateReplyProtocol checks reply metadata: the version must be a reply
+// protocol and the nonce strict base64url of NonceSize bytes.
 //
 // Parameters:
 //   - v: protocol version.
@@ -150,7 +183,7 @@ func ParseReplyVersion(s string) (uint8, error) {
 //
 // Returns ErrInvalidVersion, ErrInvalidNonce, or nil.
 func ValidateReplyProtocol(v uint8, nonce string) error {
-	if v != ProtocolV3 {
+	if !supportedReply(v) {
 		return ErrInvalidVersion
 	}
 	return validateNonce(nonce)
