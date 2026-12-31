@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/haukened/gone/v3/internal/client"
+	"github.com/haukened/gone/v4/internal/client"
 )
 
 // linkOpts holds the flags shared by commands that act on a link (get,

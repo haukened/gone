@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/app"
-	"github.com/haukened/gone/v3/internal/domain"
-	"github.com/haukened/gone/v3/internal/httpx"
+	"github.com/haukened/gone/v4/internal/app"
+	"github.com/haukened/gone/v4/internal/domain"
+	"github.com/haukened/gone/v4/internal/httpx"
 )
 
 type failingService struct { // implements ServicePort for error injection

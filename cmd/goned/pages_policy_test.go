@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/haukened/gone/v3/internal/config"
+	"github.com/haukened/gone/v4/internal/config"
 )
 
 // TestPages_Policy checks the compose pages follow the operator policy: no

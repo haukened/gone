@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/config"
-	"github.com/haukened/gone/v3/internal/httpx"
-	"github.com/haukened/gone/v3/internal/ratelimit"
+	"github.com/haukened/gone/v4/internal/config"
+	"github.com/haukened/gone/v4/internal/httpx"
+	"github.com/haukened/gone/v4/internal/ratelimit"
 )
 
 // TestStartLimiter verifies disabled and enabled limiter construction.

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/haukened/gone/v3/internal/client"
+	"github.com/haukened/gone/v4/internal/client"
 )
 
 // runSet implements "gone set server <url> [--insecure]".

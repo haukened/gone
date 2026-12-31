@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/config"
-	"github.com/haukened/gone/v3/internal/domain"
-	"github.com/haukened/gone/v3/internal/envelope"
-	"github.com/haukened/gone/v3/internal/httpx"
+	"github.com/haukened/gone/v4/internal/config"
+	"github.com/haukened/gone/v4/internal/domain"
+	"github.com/haukened/gone/v4/internal/envelope"
+	"github.com/haukened/gone/v4/internal/httpx"
 )
 
 // requestPut PUTs body as the request's reply without failing the test, so

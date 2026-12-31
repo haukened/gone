@@ -3,7 +3,7 @@ package envelope
 import (
 	"crypto/ecdh"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // SealReply encrypts a reply under the protocol version its link asks for.

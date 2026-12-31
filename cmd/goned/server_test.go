@@ -18,10 +18,10 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/config"
-	"github.com/haukened/gone/v3/internal/httpx"
-	"github.com/haukened/gone/v3/internal/store"
-	wembed "github.com/haukened/gone/v3/web"
+	"github.com/haukened/gone/v4/internal/config"
+	"github.com/haukened/gone/v4/internal/httpx"
+	"github.com/haukened/gone/v4/internal/store"
+	wembed "github.com/haukened/gone/v4/web"
 )
 
 // freeAddr returns a loopback address with a currently unused port.

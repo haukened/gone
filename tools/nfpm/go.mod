@@ -1,7 +1,7 @@
 // Pins nfpm, which scripts/release.sh uses to build the .deb and .rpm
 // packages. It is its own module so the packager's dependencies never touch
 // the server's.
-module github.com/haukened/gone/v3/tools/nfpm
+module github.com/haukened/gone/v4/tools/nfpm
 
 go 1.27.5
 

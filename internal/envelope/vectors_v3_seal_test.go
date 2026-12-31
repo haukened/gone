@@ -5,7 +5,7 @@ import (
 	"crypto/ecdh"
 	"testing"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // aeadV3SealError is a v3 sealing vector: a requester public key that every

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/envelope"
+	"github.com/haukened/gone/v4/internal/envelope"
 )
 
 // maxClaimLease is the longest claim lease accepted from GONE_CLAIM_LEASE.

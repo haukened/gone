@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/haukened/gone/v3/internal/i18n"
+	"github.com/haukened/gone/v4/internal/i18n"
 )
 
 // errorPageData supplies fields for the generic error template: the status

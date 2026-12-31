@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/brand"
+	"github.com/haukened/gone/v4/internal/brand"
 )
 
 // svgCSP replaces the page policy on an SVG logo, in case someone opens the

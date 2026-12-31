@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/haukened/gone/v3/internal/client"
-	"github.com/haukened/gone/v3/internal/domain"
-	"github.com/haukened/gone/v3/internal/envelope"
+	"github.com/haukened/gone/v4/internal/client"
+	"github.com/haukened/gone/v4/internal/domain"
+	"github.com/haukened/gone/v4/internal/envelope"
 )
 
 // msgSignInRequired explains why the CLI can't create on a sign-in server.

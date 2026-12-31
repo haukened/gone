@@ -4,7 +4,7 @@ import (
 	"crypto/subtle"
 	"fmt"
 
-	"github.com/haukened/gone/v3/internal/passgen"
+	"github.com/haukened/gone/v4/internal/passgen"
 )
 
 // minPassphraseRunes matches the web UI's minimum (web/js/passgen.js

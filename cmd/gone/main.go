@@ -7,8 +7,8 @@ import (
 	"os"
 	"os/signal"
 
-	"github.com/haukened/gone/v3/internal/buildinfo"
-	"github.com/haukened/gone/v3/internal/cli"
+	"github.com/haukened/gone/v4/internal/buildinfo"
+	"github.com/haukened/gone/v4/internal/cli"
 )
 
 // version is set at build time with -ldflags "-X main.version=...". Builds

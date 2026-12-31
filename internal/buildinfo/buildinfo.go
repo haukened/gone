@@ -10,7 +10,7 @@ var readBuildInfo = debug.ReadBuildInfo
 //
 // Release builds stamp the version with -ldflags "-X main.version=...", and
 // that value wins. Builds without it, such as
-// "go install github.com/haukened/gone/v3/cmd/gone@v3.5.3", fall back to the
+// "go install github.com/haukened/gone/v4/cmd/gone@v3.5.3", fall back to the
 // module version Go records in the binary. Local builds where Go records no
 // usable version keep the stamped value ("dev").
 //

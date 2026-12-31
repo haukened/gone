@@ -13,7 +13,7 @@ import (
 	"github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
 
-	"github.com/haukened/gone/v3/internal/ratelimit"
+	"github.com/haukened/gone/v4/internal/ratelimit"
 )
 
 const (

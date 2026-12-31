@@ -6,7 +6,7 @@ import (
 	"io"
 	"testing"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 type errReader struct{}

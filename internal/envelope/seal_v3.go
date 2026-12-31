@@ -8,7 +8,7 @@ import (
 	"crypto/sha256"
 	"io"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // SealV3 encrypts a reply to a requester's public key under protocol v3: a

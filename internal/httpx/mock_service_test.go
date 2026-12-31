@@ -5,7 +5,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/app"
+	"github.com/haukened/gone/v4/internal/app"
 )
 
 type mockService struct {

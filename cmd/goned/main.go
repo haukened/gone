@@ -25,10 +25,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/buildinfo"
-	"github.com/haukened/gone/v3/internal/config"
-	"github.com/haukened/gone/v3/internal/metrics"
-	wembed "github.com/haukened/gone/v3/web"
+	"github.com/haukened/gone/v4/internal/buildinfo"
+	"github.com/haukened/gone/v4/internal/config"
+	"github.com/haukened/gone/v4/internal/metrics"
+	wembed "github.com/haukened/gone/v4/web"
 )
 
 // version is the release this binary was built from, set at build time with

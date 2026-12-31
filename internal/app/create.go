@@ -5,7 +5,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // CreateSecret validates inputs, assigns a new ID and manage token, determines

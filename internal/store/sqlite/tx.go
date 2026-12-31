@@ -5,7 +5,7 @@ import (
 	"crypto/subtle"
 	"database/sql"
 	"errors"
-	"github.com/haukened/gone/v3/internal/store"
+	"github.com/haukened/gone/v4/internal/store"
 	"time"
 )
 

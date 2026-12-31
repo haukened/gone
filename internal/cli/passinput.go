@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"unicode/utf8"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // promptPassword reads one passphrase from the terminal without echo.

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/haukened/gone/v3/internal/i18n"
+	"github.com/haukened/gone/v4/internal/i18n"
 )
 
 // i18nPagePaths are every page, rendered in each locale.

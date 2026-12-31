@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/app"
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/app"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // requestMeta holds parsed and validated request metadata needed to create a secret.
