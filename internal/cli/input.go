@@ -9,8 +9,8 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/haukened/gone/v3/internal/client"
-	"github.com/haukened/gone/v3/internal/envelope"
+	"github.com/haukened/gone/v4/internal/client"
+	"github.com/haukened/gone/v4/internal/envelope"
 )
 
 // maxInputBytes caps the message plus attachments before encryption.

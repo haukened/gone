@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/haukened/gone/v3/internal/config"
-	"github.com/haukened/gone/v3/internal/domain"
-	"github.com/haukened/gone/v3/internal/httpx"
+	"github.com/haukened/gone/v4/internal/config"
+	"github.com/haukened/gone/v4/internal/domain"
+	"github.com/haukened/gone/v4/internal/httpx"
 )
 
 // TestReplyRowsUnreachableThroughSecretRoute checks that a request's reply,

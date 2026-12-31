@@ -6,8 +6,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/app"
-	"github.com/haukened/gone/v3/internal/store"
+	"github.com/haukened/gone/v4/internal/app"
+	"github.com/haukened/gone/v4/internal/store"
 )
 
 var _ store.RequestIndex = (*Index)(nil)

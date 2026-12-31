@@ -11,8 +11,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/haukened/gone/v3/internal/domain"
-	"github.com/haukened/gone/v3/internal/envelope"
+	"github.com/haukened/gone/v4/internal/domain"
+	"github.com/haukened/gone/v4/internal/envelope"
 )
 
 // fault makes the leak server answer one HTTP method with a status.

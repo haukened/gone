@@ -2,7 +2,7 @@
 // so the scanner's dependencies never touch the server's. golang.org/x/tools
 // is required directly because gosec v2.29.0's own pin (v0.49.0) can't read
 // Go 1.27's export data, which made every package fail to type-check.
-module github.com/haukened/gone/v3/tools/gosec
+module github.com/haukened/gone/v4/tools/gosec
 
 go 1.27.5
 

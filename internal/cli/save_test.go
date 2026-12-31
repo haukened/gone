@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/haukened/gone/v3/internal/envelope"
+	"github.com/haukened/gone/v4/internal/envelope"
 )
 
 // openRoot opens dir as an os.Root closed at test end.

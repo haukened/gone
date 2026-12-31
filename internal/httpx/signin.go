@@ -4,7 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/haukened/gone/v3/internal/metrics"
+	"github.com/haukened/gone/v4/internal/metrics"
 )
 
 // requireSignIn wraps a create handler (POST /api/secret, POST

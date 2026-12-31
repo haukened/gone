@@ -6,9 +6,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/haukened/gone/v3/internal/httpx"
-	"github.com/haukened/gone/v3/internal/i18n"
-	wembed "github.com/haukened/gone/v3/web"
+	"github.com/haukened/gone/v4/internal/httpx"
+	"github.com/haukened/gone/v4/internal/i18n"
+	wembed "github.com/haukened/gone/v4/web"
 )
 
 // testBundle loads the real message catalogs, with the pseudo-locale.

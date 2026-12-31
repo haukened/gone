@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // fakeRequests implements RequestStore and records what the service passes.

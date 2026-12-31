@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/app"
+	"github.com/haukened/gone/v4/internal/app"
 )
 
 // replyFixture returns an index holding a claimed reply row "r" (claim hash

@@ -1,4 +1,4 @@
-module github.com/haukened/gone/v3
+module github.com/haukened/gone/v4
 
 go 1.27.5
 

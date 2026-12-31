@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // CreateRequest is a sealed secret ready to store.

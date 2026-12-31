@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/app"
-	"github.com/haukened/gone/v3/internal/store"
+	"github.com/haukened/gone/v4/internal/app"
+	"github.com/haukened/gone/v4/internal/store"
 )
 
 // Status returns the configured status or error.

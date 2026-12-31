@@ -16,7 +16,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/haukened/gone/v3/internal/config"
+	"github.com/haukened/gone/v4/internal/config"
 )
 
 // MaxLogoBytes caps the logo file read from GONE_BRAND_LOGO.

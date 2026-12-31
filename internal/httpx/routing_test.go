@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/haukened/gone/v3/internal/httpx"
+	"github.com/haukened/gone/v4/internal/httpx"
 )
 
 const routeID = "0123456789abcdef0123456789abcdef"

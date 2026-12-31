@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/metrics"
+	"github.com/haukened/gone/v4/internal/metrics"
 )
 
 func TestCreateRateLimited(t *testing.T) {

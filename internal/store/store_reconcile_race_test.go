@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/app"
+	"github.com/haukened/gone/v4/internal/app"
 )
 
 // storeHoldWriteLock takes SQLite's write lock on a separate connection so

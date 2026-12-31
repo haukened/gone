@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/haukened/gone/v3/internal/brand"
-	"github.com/haukened/gone/v3/internal/config"
-	"github.com/haukened/gone/v3/internal/httpx"
+	"github.com/haukened/gone/v4/internal/brand"
+	"github.com/haukened/gone/v4/internal/config"
+	"github.com/haukened/gone/v4/internal/httpx"
 )
 
 // brandRouter returns a router whose branding has an SVG logo and an accent.

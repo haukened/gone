@@ -3,7 +3,7 @@ package httpx
 import (
 	"net/http"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // claimHeader returns the X-Gone-Claim request header. Like the manage and

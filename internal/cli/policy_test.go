@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	gonecfg "github.com/haukened/gone/v3/internal/config"
+	gonecfg "github.com/haukened/gone/v4/internal/config"
 )
 
 // newPolicyServer starts a real Gone server with an operator policy.

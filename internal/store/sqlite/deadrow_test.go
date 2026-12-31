@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/haukened/gone/v3/internal/app"
-	"github.com/haukened/gone/v3/internal/store"
+	"github.com/haukened/gone/v4/internal/app"
+	"github.com/haukened/gone/v4/internal/store"
 )
 
 func TestDeadRowError(t *testing.T) {

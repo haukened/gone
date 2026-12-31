@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/domain"
-	"github.com/haukened/gone/v3/internal/envelope"
+	"github.com/haukened/gone/v4/internal/domain"
+	"github.com/haukened/gone/v4/internal/envelope"
 )
 
 // cliRequest makes a request with the CLI and returns its JSON result.

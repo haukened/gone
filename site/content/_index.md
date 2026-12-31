@@ -63,7 +63,7 @@ install:
     - id: source
       label: From source
       commands:
-        - go install github.com/haukened/gone/v3/cmd/gone@latest
+        - go install github.com/haukened/gone/v4/cmd/gone@latest
       hint: Needs Go 1.27 or later.
   more:
     text: Every install option, and how to verify a download

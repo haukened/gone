@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/cli/reqdb"
-	"github.com/haukened/gone/v3/internal/domain"
-	"github.com/haukened/gone/v3/internal/envelope"
+	"github.com/haukened/gone/v4/internal/cli/reqdb"
+	"github.com/haukened/gone/v4/internal/domain"
+	"github.com/haukened/gone/v4/internal/envelope"
 )
 
 // fastPoll shortens --wait polling for the test.

@@ -3,7 +3,7 @@ package config
 import (
 	"fmt"
 
-	"github.com/haukened/gone/v3/internal/auth"
+	"github.com/haukened/gone/v4/internal/auth"
 )
 
 // AuthSettings returns the GONE_AUTH* settings for the auth package.

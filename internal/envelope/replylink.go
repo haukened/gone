@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // ReplyFragment is a validated reply-link fragment (protocol §7.4): the

@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/app"
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/app"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // handleRequestOpen implements GET /api/request/{id}: 200 while the request

@@ -11,17 +11,17 @@ import (
 	"os"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/app"
-	"github.com/haukened/gone/v3/internal/auth"
-	"github.com/haukened/gone/v3/internal/brand"
-	"github.com/haukened/gone/v3/internal/config"
-	"github.com/haukened/gone/v3/internal/httpx"
-	"github.com/haukened/gone/v3/internal/i18n"
-	"github.com/haukened/gone/v3/internal/janitor"
-	"github.com/haukened/gone/v3/internal/metrics"
-	"github.com/haukened/gone/v3/internal/store"
-	"github.com/haukened/gone/v3/internal/store/sqlite"
-	wembed "github.com/haukened/gone/v3/web"
+	"github.com/haukened/gone/v4/internal/app"
+	"github.com/haukened/gone/v4/internal/auth"
+	"github.com/haukened/gone/v4/internal/brand"
+	"github.com/haukened/gone/v4/internal/config"
+	"github.com/haukened/gone/v4/internal/httpx"
+	"github.com/haukened/gone/v4/internal/i18n"
+	"github.com/haukened/gone/v4/internal/janitor"
+	"github.com/haukened/gone/v4/internal/metrics"
+	"github.com/haukened/gone/v4/internal/store"
+	"github.com/haukened/gone/v4/internal/store/sqlite"
+	wembed "github.com/haukened/gone/v4/web"
 )
 
 // shutdownTimeout bounds how long in-flight requests may take to finish once

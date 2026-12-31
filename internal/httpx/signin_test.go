@@ -8,8 +8,8 @@ import (
 	"net/netip"
 	"testing"
 
-	"github.com/haukened/gone/v3/internal/auth"
-	"github.com/haukened/gone/v3/internal/metrics"
+	"github.com/haukened/gone/v4/internal/auth"
+	"github.com/haukened/gone/v4/internal/metrics"
 )
 
 // signInHandler returns a handler whose sign-in trusts X-Gone-User from

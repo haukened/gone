@@ -3,7 +3,7 @@ package httpx
 import (
 	"net/http"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // policyView is the JSON body of GET /api/policy.

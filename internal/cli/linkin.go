@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // linkKind is the kind of link a command takes.

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/haukened/gone/v3/internal/i18n"
+	"github.com/haukened/gone/v4/internal/i18n"
 )
 
 // mockTemplate implements the minimal interface required by renderTemplate.

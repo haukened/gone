@@ -5,10 +5,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/cli/reqdb"
-	"github.com/haukened/gone/v3/internal/client"
-	"github.com/haukened/gone/v3/internal/domain"
-	"github.com/haukened/gone/v3/internal/envelope"
+	"github.com/haukened/gone/v4/internal/cli/reqdb"
+	"github.com/haukened/gone/v4/internal/client"
+	"github.com/haukened/gone/v4/internal/domain"
+	"github.com/haukened/gone/v4/internal/envelope"
 )
 
 // pollInterval is how often --wait checks a request. Status is read-only

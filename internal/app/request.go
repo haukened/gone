@@ -6,7 +6,7 @@ import (
 	"io"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // ErrRequestsDisabled indicates the Service has no RequestStore configured.

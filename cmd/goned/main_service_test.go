@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/app"
-	"github.com/haukened/gone/v3/internal/config"
-	"github.com/haukened/gone/v3/internal/store"
-	wembed "github.com/haukened/gone/v3/web"
+	"github.com/haukened/gone/v4/internal/app"
+	"github.com/haukened/gone/v4/internal/config"
+	"github.com/haukened/gone/v4/internal/store"
+	wembed "github.com/haukened/gone/v4/web"
 )
 
 // ListExternalIDs reports no external IDs.

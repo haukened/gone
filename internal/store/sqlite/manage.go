@@ -6,8 +6,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/app"
-	"github.com/haukened/gone/v3/internal/store"
+	"github.com/haukened/gone/v4/internal/app"
+	"github.com/haukened/gone/v4/internal/store"
 )
 
 // rowQuerier is the subset of *sql.DB / *sql.Conn used for single-row reads.

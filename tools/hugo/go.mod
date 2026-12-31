@@ -2,7 +2,7 @@
 // module so Hugo's dependencies never touch the server's. The standard
 // edition builds without CGO; the site needs none of the extended edition's
 // Sass or WebP support.
-module github.com/haukened/gone/v3/tools/hugo
+module github.com/haukened/gone/v4/tools/hugo
 
 go 1.27.5
 

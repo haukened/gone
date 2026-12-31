@@ -11,10 +11,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/haukened/gone/v3/internal/brand"
-	"github.com/haukened/gone/v3/internal/httpx"
-	"github.com/haukened/gone/v3/internal/i18n"
-	wembed "github.com/haukened/gone/v3/web"
+	"github.com/haukened/gone/v4/internal/brand"
+	"github.com/haukened/gone/v4/internal/httpx"
+	"github.com/haukened/gone/v4/internal/i18n"
+	wembed "github.com/haukened/gone/v4/web"
 )
 
 // templates holds the page templates rendered by the HTTP handlers, each

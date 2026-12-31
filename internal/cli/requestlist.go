@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/haukened/gone/v3/internal/cli/reqdb"
-	"github.com/haukened/gone/v3/internal/client"
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/cli/reqdb"
+	"github.com/haukened/gone/v4/internal/client"
+	"github.com/haukened/gone/v4/internal/domain"
 	"text/tabwriter"
 	"time"
 )

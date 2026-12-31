@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/haukened/gone/v3/internal/envelope"
+	"github.com/haukened/gone/v4/internal/envelope"
 )
 
 // fragmentCase parses s with ParseFragment and crypto.js parseFragment.

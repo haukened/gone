@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 func TestSealV4RoundTrip(t *testing.T) {

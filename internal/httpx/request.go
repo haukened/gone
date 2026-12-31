@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/app"
+	"github.com/haukened/gone/v4/internal/app"
 )
 
 // HeaderFill carries a request's fill token on the open check and the reply.

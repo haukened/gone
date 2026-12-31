@@ -17,12 +17,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/haukened/gone/v3/internal/app"
-	"github.com/haukened/gone/v3/internal/auth"
-	"github.com/haukened/gone/v3/internal/brand"
-	"github.com/haukened/gone/v3/internal/domain"
-	"github.com/haukened/gone/v3/internal/envelope"
-	"github.com/haukened/gone/v3/internal/i18n"
+	"github.com/haukened/gone/v4/internal/app"
+	"github.com/haukened/gone/v4/internal/auth"
+	"github.com/haukened/gone/v4/internal/brand"
+	"github.com/haukened/gone/v4/internal/domain"
+	"github.com/haukened/gone/v4/internal/envelope"
+	"github.com/haukened/gone/v4/internal/i18n"
 )
 
 // ServicePort abstracts the subset of app.Service used by the HTTP layer.

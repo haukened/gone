@@ -1,8 +1,8 @@
 package sqlite
 
 import (
-	"github.com/haukened/gone/v3/internal/app"
-	"github.com/haukened/gone/v3/internal/store"
+	"github.com/haukened/gone/v4/internal/app"
+	"github.com/haukened/gone/v4/internal/store"
 )
 
 // deadRowError signals from inside a transaction that an expired or lapsed

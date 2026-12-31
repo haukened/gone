@@ -8,7 +8,7 @@ import (
 	"crypto/sha512"
 	"io"
 
-	"github.com/haukened/gone/v3/internal/domain"
+	"github.com/haukened/gone/v4/internal/domain"
 )
 
 // NewRequestKey returns the secrets of a new request (docs/protocol.md

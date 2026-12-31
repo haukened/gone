@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/haukened/gone/v3/internal/config"
+	"github.com/haukened/gone/v4/internal/config"
 )
 
 // testBrandName is the instance name the branded page tests use.
