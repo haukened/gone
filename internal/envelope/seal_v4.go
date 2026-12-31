@@ -97,8 +97,7 @@ func sealV4With(r io.Reader, eph *ecdh.PrivateKey, pubR, linkSecret, plaintext [
 //
 // Returns the plaintext or ErrDecrypt.
 func OpenV4(priv *ecdh.PrivateKey, linkSecret, nonce, blob []byte) ([]byte, error) {
-	if priv == nil || priv.Curve() != ecdh.P384() || len(linkSecret) != domain.V4LinkSecretSize ||
-		len(nonce) != domain.NonceSize || len(blob) < domain.V4HeaderSize+domain.TagSize {
+	if priv == nil || priv.Curve() != ecdh.P384() || !v4SizesOK(linkSecret, nonce, blob) {
 		return nil, ErrDecrypt
 	}
 	hdr := blob[:domain.V4HeaderSize]
@@ -115,6 +114,19 @@ func OpenV4(priv *ecdh.PrivateKey, linkSecret, nonce, blob []byte) ([]byte, erro
 		return nil, ErrDecrypt
 	}
 	return pt, nil
+}
+
+// v4SizesOK reports whether the inputs of OpenV4 have valid lengths.
+//
+// Parameters:
+//   - linkSecret: the link secret; exactly V4LinkSecretSize bytes.
+//   - nonce: the nonce; exactly NonceSize bytes.
+//   - blob: the reply; at least the header and the tag.
+//
+// Returns true if all three do.
+func v4SizesOK(linkSecret, nonce, blob []byte) bool {
+	return len(linkSecret) == domain.V4LinkSecretSize && len(nonce) == domain.NonceSize &&
+		len(blob) >= domain.V4HeaderSize+domain.TagSize
 }
 
 // deriveV4Key runs ECDH between priv and peer and derives the AEAD key from
