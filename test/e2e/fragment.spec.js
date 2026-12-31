@@ -77,7 +77,7 @@ test('the reply page drops the key and fill token, and the reply still sends', a
   await page.locator('#create-request-btn').click();
   await expect(page.locator('#view-created')).toBeVisible();
   const link = await page.locator('#reply-link').inputValue();
-  expect(link).toMatch(/#v3:/);
+  expect(link).toMatch(/#v4:/);
 
   const replier = await newPerson();
   await replier.goto(link);

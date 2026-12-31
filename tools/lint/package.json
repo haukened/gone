@@ -10,6 +10,6 @@
     "stylelint": "18.2.0"
   },
   "overrides": {
-    "minimatch": "11.0.10"
+    "minimatch": "11.0.25"
   }
 }

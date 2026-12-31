@@ -190,6 +190,68 @@ test('AEAD v3 seal error vectors', async (t) => {
   }
 });
 
+// p384Key imports a raw P-384 scalar and its public point like p256Key.
+function p384Key(d, pub) {
+  const p = hex(pub);
+  const b64u = (b) => Buffer.from(b).toString('base64url');
+  const jwk = { kty: 'EC', crv: 'P-384', d: b64u(hex(d)), x: b64u(p.subarray(1, 49)), y: b64u(p.subarray(49)) };
+  return crypto.subtle.importKey('jwk', jwk, { name: 'ECDH', namedCurve: 'P-384' }, false, ['deriveBits']);
+}
+
+function v4Module() {
+  reset();
+  load('crypto', 'cryptoV3', 'cryptoV4', 'cryptoReply');
+  return window.goneCryptoV4;
+}
+
+test('AEAD v4 vectors', async (t) => {
+  const v4 = v4Module();
+  const v = readVectors('aead_v4');
+  assert.equal(v.aad, 'gone:v4');
+  assert.equal(v.hkdf_info, 'gone:v4 aead key');
+  for (const c of v.cases) {
+    await t.test(c.name, async () => {
+      const to = { publicKey: hex(c.pub_r), linkSecret: hex(c.link_secret) };
+      const keys = Object.assign({ privateKey: await p384Key(c.priv_r, c.pub_r) }, to);
+      if (c.error) {
+        await assert.rejects(v4.decryptV4(hex(c.blob), hex(c.nonce), keys), (e) => e.code === c.error);
+        return;
+      }
+      assert.equal(toHex(await v4.decryptV4(hex(c.blob), hex(c.nonce), keys)), c.plaintext || '');
+      const pubE = await crypto.subtle.importKey('raw', hex(c.pub_e), { name: 'ECDH', namedCurve: 'P-384' }, true, []);
+      const eph = { privateKey: await p384Key(c.priv_e, c.pub_e), publicKey: pubE };
+      assert.equal(toHex((await v4.sealWith(hex(c.plaintext), to, eph, hex(c.nonce))).ciphertext), c.blob);
+    });
+  }
+});
+
+test('AEAD v4 seal error vectors', async (t) => {
+  const v4 = v4Module();
+  const cases = readVectors('aead_v4').seal_errors;
+  assert.ok(cases.length > 0);
+  for (const c of cases) {
+    await t.test(c.name, async () => {
+      const to = { publicKey: hex(c.pub_r), linkSecret: hex(c.link_secret) };
+      await assert.rejects(v4.encryptV4(hex(c.plaintext), to), (e) => e.code === c.error);
+    });
+  }
+});
+
+test('v4 reply fragment vectors', () => {
+  const v4 = v4Module();
+  for (const parse of [v4.parseReplyFragment, window.goneCryptoReply.parse]) {
+    for (const c of readVectors('fragment_v4')) {
+      if (c.error) {
+        assert.throws(() => parse(c.input), (e) => e.code === c.error, c.input);
+        continue;
+      }
+      const f = parse(c.input);
+      assert.deepEqual([f.version, toHex(f.publicKey), toHex(f.linkSecret), f.fill], [4, c.key, c.link_secret, c.fill]);
+      assert.equal(v4.replyFragment(f.publicKey, f.linkSecret, f.fill), c.input);
+    }
+  }
+});
+
 test('reply fragment vectors', () => {
   const v3 = v3Module();
   for (const c of readVectors('fragment_v3')) {
@@ -206,6 +268,8 @@ test('reply fragment vectors', () => {
 
 test('secret links never accept the reply version', () => {
   const { gc } = modules();
-  const reply = readVectors('fragment_v3').find((c) => !c.error);
-  assert.throws(() => gc.parseFragment(reply.input), (e) => e.code === 'invalid_fragment' || e.code === 'unsupported_version');
+  for (const name of ['fragment_v3', 'fragment_v4']) {
+    const reply = readVectors(name).find((c) => !c.error);
+    assert.throws(() => gc.parseFragment(reply.input), (e) => e.code === 'invalid_fragment' || e.code === 'unsupported_version');
+  }
 });

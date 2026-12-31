@@ -10,10 +10,13 @@ import (
 )
 
 func TestReplyLinkRoundTrip(t *testing.T) {
-	pub := p256Key(t, seq(1, 32)).PublicKey().Bytes()
-	f, err := NewReplyFragment(pub, testManageToken)
+	pub, secret := p384Key(t, seq(1, 48)).PublicKey().Bytes(), seq(0x80, 32)
+	f, err := NewReplyFragment(pub, secret, testManageToken)
 	if err != nil {
 		t.Fatalf("NewReplyFragment: %v", err)
+	}
+	if f.Version != domain.ProtocolV4 || !bytes.Equal(f.LinkSecret, secret) {
+		t.Fatalf("fragment = %+v", f)
 	}
 	id := strings.Repeat("ab", 16)
 	raw := "https://gone.example/reply/" + id + "#" + f.String()
@@ -30,11 +33,17 @@ func TestReplyLinkRoundTrip(t *testing.T) {
 }
 
 func TestNewReplyFragmentInvalid(t *testing.T) {
-	pub := p256Key(t, seq(1, 32)).PublicKey().Bytes()
-	if _, err := NewReplyFragment(pub[:64], testManageToken); !errors.Is(err, ErrInvalidFragment) {
+	pub, secret := p384Key(t, seq(1, 48)).PublicKey().Bytes(), seq(0x80, 32)
+	if _, err := NewReplyFragment(p256Key(t, seq(1, 32)).PublicKey().Bytes(), secret, testManageToken); !errors.Is(err, ErrInvalidFragment) {
+		t.Fatalf("P-256 key: %v", err)
+	}
+	if _, err := NewReplyFragment(pub, secret[:31], testManageToken); !errors.Is(err, ErrInvalidFragment) {
+		t.Fatalf("short link secret: %v", err)
+	}
+	if _, err := NewReplyFragment(pub[:96], secret, testManageToken); !errors.Is(err, ErrInvalidFragment) {
 		t.Fatalf("short key: %v", err)
 	}
-	if _, err := NewReplyFragment(pub, "short"); !errors.Is(err, ErrInvalidFragment) {
+	if _, err := NewReplyFragment(pub, secret, "short"); !errors.Is(err, ErrInvalidFragment) {
 		t.Fatalf("short fill: %v", err)
 	}
 }

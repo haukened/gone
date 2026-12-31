@@ -63,9 +63,10 @@ func TestInteropCLIRequestBrowserReply(t *testing.T) {
 		t.Fatal(err)
 	}
 	tc := interopCases[1]
-	sealed := bridge(t, jsMsg{Op: "sealReply", Key: domain.EncodeB64URL(link.Fragment.PublicKey), Message: tc.message, Files: tc.files})
+	sealed := bridge(t, jsMsg{Op: "sealReply", Version: link.Fragment.Version, Key: domain.EncodeB64URL(link.Fragment.PublicKey),
+		Secret: domain.EncodeB64URL(link.Fragment.LinkSecret), Message: tc.message, Files: tc.files})
 	api := apiClient(t, srv.URL, srv.Certificate())
-	if _, err := api.Fill(context.Background(), link.ID, link.Fragment.Fill, sealed.Nonce, sealed.Body); err != nil {
+	if _, err := api.Fill(context.Background(), link.ID, link.Fragment.Fill, link.Fragment.Version, sealed.Nonce, sealed.Body); err != nil {
 		t.Fatalf("Fill: %v", err)
 	}
 	out := t.TempDir()
@@ -81,8 +82,12 @@ func TestInteropBrowserRequestCLIReply(t *testing.T) {
 	requireNode(t)
 	srv := newTLSServer(t, newRequestHandler(t))
 	api := apiClient(t, srv.URL, srv.Certificate())
-	key := bridge(t, jsMsg{Op: "requestKey"})
+	key := bridge(t, jsMsg{Op: "requestKey", Version: 4})
 	pub, err := base64.RawURLEncoding.DecodeString(key.Key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	secret, err := base64.RawURLEncoding.DecodeString(key.Secret)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +95,7 @@ func TestInteropBrowserRequestCLIReply(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	frag, err := envelope.NewReplyFragment(pub, created.FillToken.String())
+	frag, err := envelope.NewReplyFragment(pub, secret, created.FillToken.String())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,11 +108,11 @@ func TestInteropBrowserRequestCLIReply(t *testing.T) {
 	if code := holder.run(link+"\n", "reply", "-", "--message-file", writeFile(t, "msg", "from the cli")); code != 0 {
 		t.Fatalf("reply exit %d: %s", code, holder.stderr)
 	}
-	claimed, err := api.ClaimReply(context.Background(), created.ID, created.ManageToken)
+	claimed, err := api.ClaimReply(context.Background(), created.ID, frag.Version, created.ManageToken)
 	if err != nil {
 		t.Fatalf("ClaimReply: %v", err)
 	}
-	got := bridge(t, jsMsg{Op: "openReply", Key: key.Key, Private: key.Private, Nonce: claimed.Nonce, Body: claimed.Body})
+	got := bridge(t, jsMsg{Op: "openReply", Version: 4, Key: key.Key, Secret: key.Secret, Private: key.Private, Nonce: claimed.Nonce, Body: claimed.Body})
 	if got.Message != "from the cli" {
 		t.Fatalf("browser opened %q", got.Message)
 	}

@@ -3,6 +3,7 @@ package envelope
 import (
 	"bytes"
 	"crypto/ecdh"
+	"crypto/rand"
 	"errors"
 	"testing"
 
@@ -10,7 +11,7 @@ import (
 )
 
 func TestSealV3RoundTrip(t *testing.T) {
-	priv, err := NewRequestKey()
+	priv, err := ecdh.P256().GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -73,12 +73,9 @@ func TestRequestConcurrentRepliesOneWins(t *testing.T) {
 	srv := httptest.NewServer(newRequestHandlerAt(t, dir))
 	t.Cleanup(srv.Close)
 	c := requestCreate(t, srv.URL)
-	priv, err := envelope.NewRequestKey()
-	if err != nil {
-		t.Fatal(err)
-	}
+	_, frag := requestKeys(t, domain.ProtocolV4, c.FillToken)
 	external := bytes.Repeat([]byte("x"), int(config.DefaultAppConfig.InlineMaxBytes))
-	nonce, blob, err := envelope.SealV3(priv.PublicKey().Bytes(), external)
+	nonce, blob, err := envelope.SealReply(frag, external)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +84,7 @@ func TestRequestConcurrentRepliesOneWins(t *testing.T) {
 	first := make(chan int, 1)
 	go func() { first <- requestPut(url, c, nonceB64, pr, len(blob)) }()
 	waitForFile(t, filepath.Join(dir, "blobs", c.ID+".blob"))
-	second := requestReply(t, srv.URL, c, priv.PublicKey().Bytes(), external)
+	second := requestReply(t, srv.URL, c, frag, external)
 	_, _ = pw.Write(blob)
 	_ = pw.Close()
 	if got := []int{<-first, second}; got[0] != http.StatusCreated || got[1] != http.StatusNotFound {

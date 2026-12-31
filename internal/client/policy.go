@@ -17,6 +17,9 @@ type Policy struct {
 	// SignInRequired means creating secrets and requests needs the
 	// operator's sign-in, which the CLI can't do yet.
 	SignInRequired bool `json:"sign_in_required"`
+	// RequestVersion is the newest protocol version the server accepts for a
+	// request's reply; 0 from a server older than protocol v4.
+	RequestVersion int `json:"request_version"`
 }
 
 // Policy fetches the server's operator policy (GET /api/policy).
@@ -42,9 +45,13 @@ func (c *Client) Policy(ctx context.Context) (Policy, error) {
 		PassphraseRequired *bool `json:"passphrase_required"`
 		MaxFiles           *int  `json:"max_files"`
 		SignInRequired     bool  `json:"sign_in_required"` // absent before v3.12
+		RequestVersion     int   `json:"request_version"`  // absent before protocol v4
 	}
 	if json.Unmarshal(raw, &p) != nil || p.PassphraseRequired == nil || p.MaxFiles == nil || *p.MaxFiles < 0 {
 		return Policy{}, ErrProtocol
 	}
-	return Policy{PassphraseRequired: *p.PassphraseRequired, MaxFiles: *p.MaxFiles, SignInRequired: p.SignInRequired}, nil
+	return Policy{
+		PassphraseRequired: *p.PassphraseRequired, MaxFiles: *p.MaxFiles,
+		SignInRequired: p.SignInRequired, RequestVersion: p.RequestVersion,
+	}, nil
 }

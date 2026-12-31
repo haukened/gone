@@ -352,7 +352,7 @@
 	"about.requests.heading": "Pedir um segredo",
 	"about.requests.li1": "Precisa de um segredo de alguém? {#link}Pedir um segredo{/link} cria um link para você enviar. A pessoa digita o segredo naquela página, e ele volta para você.",
 	"about.requests.li2": "Seu navegador cria um par de chaves. A chave privada fica guardada neste navegador de um jeito que nenhuma página da web consegue ler, então a resposta só pode ser aberta aqui, mesmo depois de fechar e reabrir o navegador. A chave pública vai no fragmento do link, que nunca chega ao servidor.",
-	"about.requests.li3": "O navegador da outra pessoa criptografa a resposta com a sua chave pública (ECDH P-256 e depois AES-256-GCM). O servidor só guarda dados criptografados e não consegue lê-los, e cada pedido aceita uma única resposta.",
+	"about.requests.li3": "O navegador da outra pessoa criptografa a resposta com a sua chave pública e um segredo aleatório do link que nunca chega ao servidor (ECDH P-384 e depois AES-256-GCM). O servidor só guarda dados criptografados e não consegue lê-los, e cada pedido aceita uma única resposta.",
 	"about.requests.li4": "O rótulo que você dá a um pedido fica neste navegador. O servidor só sabe quanto tempo esperar.",
 	"about.requests.li5": "Qualquer pessoa com o link de pedido pode enviar a única resposta, então envie-o só para a pessoa certa. Se você está respondendo a um pedido, confira se ele veio de quem você espera.",
 	"about.requests.li6": "Apagar os dados deste site ou usar uma janela anônima faz você perder seus pedidos. Se isso acontecer, faça um novo.",

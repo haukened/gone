@@ -33,7 +33,7 @@
 				<p class="eyebrow"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-inbox" /></svg><span data-i18n="reply.eyebrow">{{ t "reply.eyebrow" }}</span></p>
 				<h1 id="compose-heading" tabindex="-1" data-i18n="reply.title">{{ rich "reply.title" nil "accent" `<span class="accent">` }}</h1>
 				<p class="lead" data-i18n="reply.lead">{{ t "reply.lead" }}</p>
-				<form id="create-secret" class="form" aria-label="{{ t "reply.form" }}" data-i18n-attr="aria-label:reply.form" data-max-bytes="{{ .MaxBytes }}" data-max-files="{{ .MaxFiles }}" data-overhead="65" novalidate>
+				<form id="create-secret" class="form" aria-label="{{ t "reply.form" }}" data-i18n-attr="aria-label:reply.form" data-max-bytes="{{ .MaxBytes }}" data-max-files="{{ .MaxFiles }}" data-overhead="97" novalidate>
 					<p class="callout"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-warn" /></svg><span data-i18n="reply.trust">{{ rich "reply.trust" nil "strong" `<strong>` }}</span></p>
 					<div class="field">
 						<div class="label-row">
@@ -113,6 +113,8 @@
 	<script src="{{ asset "js/cryptoV2.js" }}" defer></script>
 	<script src="{{ asset "js/crypto.js" }}" defer></script>
 	<script src="{{ asset "js/cryptoV3.js" }}" defer></script>
+	<script src="{{ asset "js/cryptoV4.js" }}" defer></script>
+	<script src="{{ asset "js/cryptoReply.js" }}" defer></script>
 	<script src="{{ asset "js/util.js" }}" defer></script>
 	<script src="{{ asset "js/fileMeta.js" }}" defer></script>
 	<script src="{{ asset "js/envelopeHeader.js" }}" defer></script>

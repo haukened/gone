@@ -83,7 +83,7 @@ func (s *Service) RequestOpen(ctx context.Context, idStr, fillStr string) (time.
 //   - fillStr: fill token from the reply link.
 //   - ct: ciphertext reader.
 //   - size: ciphertext size in bytes.
-//   - version: protocol version; must be domain.ProtocolV3.
+//   - version: protocol version; domain.ProtocolV3 or domain.ProtocolV4.
 //   - nonce: base64url nonce used for encryption.
 //
 // Returns the reply's expiry, or domain.ErrInvalidID, domain.ErrInvalidFill,

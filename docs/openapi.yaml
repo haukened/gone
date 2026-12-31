@@ -13,10 +13,11 @@ info:
     sender check whether the secret is still pending, or revoke it before it is opened.
     There are no tombstones: opened, revoked, expired, unknown, and wrong-token secrets
     all return the same 404.
-    Secret requests run the other way (protocol v3, docs/protocol.md 4.3 and 8.6): a
+    Secret requests run the other way (protocol v4, docs/protocol.md 4.4 and 8.6): a
     requester opens a request and gets a manage token and a fill token; whoever holds the
     reply link sends one reply encrypted to the requester's public key, which only the
-    requester can claim with the manage token. The server never sees either key.
+    requester can claim with the manage token. The server never sees either key, or the
+    link secret that is also needed to decrypt the reply.
     This spec enumerates all HTTP statuses the current implementation may emit.
     A trailing slash is not part of a route: `/api/secret/{id}/` and
     `/api/request/{id}/reply/` are 404, never an alias of the route without it.
@@ -439,7 +440,8 @@ paths:
       security:
         - fillToken: []
       description: |
-        The body is a protocol v3 ciphertext (pubE || ct || tag). Exactly one reply
+        The body is a protocol v4 ciphertext (pubE || ct || tag), or v3 for a link made
+        before v4. Exactly one reply
         is accepted per request; a concurrent second reply gets 404. Uses the create
         rate-limit budget.
       parameters:
@@ -449,7 +451,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: ['3']
+            enum: ['3', '4']
         - in: header
           name: X-Gone-Nonce
           required: true
@@ -514,7 +516,7 @@ paths:
         - manageToken: []
       description: |
         Requester-only. Behaves exactly like GET /api/secret/{id}: the response
-        carries X-Gone-Version (3), X-Gone-Nonce, X-Gone-Claim and
+        carries X-Gone-Version (4, or 3 for an older link), X-Gone-Nonce, X-Gone-Claim and
         X-Gone-Claim-Expires, and a retry sends X-Gone-Claim.
       parameters:
         - $ref: '#/components/parameters/SecretID'
@@ -1038,6 +1040,11 @@ components:
           minimum: 0
           maximum: 10
           description: Files a secret or reply may carry; 0 means none. Advisory.
+        request_version:
+          type: integer
+          description: >-
+            The newest protocol version accepted for a request's reply. Absent
+            before protocol v4; clients then must not create a v4 request.
     Error:
       type: object
       required: [error]

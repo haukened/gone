@@ -11,7 +11,7 @@ const { requestPage } = require('./requestPage');
 const ID = 'a'.repeat(32);
 const TOKEN = 'T'.repeat(42) + 'A';
 const FILL = 'F'.repeat(42) + 'A';
-const MODULES = ['crypto', 'cryptoV3', 'util', 'requestStore', 'requestApi', 'requestPoll', 'requestList'];
+const MODULES = ['crypto', 'cryptoV4', 'util', 'requestStore', 'requestApi', 'requestPoll', 'requestList'];
 const json = (status, body) => () => Object.assign(fakeResponse({ status }), { json: async () => body });
 const created = (id) => json(201, { id: id || ID, expires_at: '2030-01-01T00:00:00Z', manage_token: TOKEN, fill_token: FILL });
 const status = (state, exp) => json(200, { state, created_at: '2029-12-31T23:00:00Z', expires_at: exp || '2030-01-01T00:00:00Z' });
@@ -45,7 +45,7 @@ test('creating a request saves the key here and shows the reply link', async (t)
   await waitFor(() => !b.$('view-created').hidden);
   assert.equal(b.calls[0].init.headers['X-Gone-TTL'], '30m');
   const link = b.$('reply-link').value;
-  assert.match(link, new RegExp(`^https://gone\\.test/reply/${ID}#v3:[A-Za-z0-9_-]{87}\\.${FILL}$`));
+  assert.match(link, new RegExp(`^https://gone\\.test/reply/${ID}#v4:[A-Za-z0-9_-]{130}\\.[A-Za-z0-9_-]{43}\\.${FILL}$`));
   assert.equal(b.$('created-open').href, `/request/${ID}`);
   assert.equal(document.title, 'Gone · Request link ready');
   const entry = await window.goneRequestStore.get(ID);
@@ -167,7 +167,7 @@ test('server and unexpected errors are shown; busy ignores resubmits', async (t)
 
 test('an unexpected failure shows a generic message', async (t) => {
   const b = boot(t);
-  globalThis.goneCryptoV3 = Object.assign({}, window.goneCryptoV3, { generateKeyPair: async () => { throw new Error('boom'); } });
+  globalThis.goneCryptoV4 = Object.assign({}, window.goneCryptoV4, { generateKeys: async () => { throw new Error('boom'); } });
   b.start();
   await new Promise((r) => setImmediate(r));
   submit(b);

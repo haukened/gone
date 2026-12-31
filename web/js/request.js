@@ -2,9 +2,9 @@
 
 // The requester's page, /request: make a request, show its link, and list
 // the requests saved in this browser. Making a request generates an ECDH key
-// pair here; the private key goes straight into IndexedDB as a
-// non-extractable CryptoKey and the public key into the link's fragment, so
-// the server never sees either. Waiting requests are polled while the page
+// pair and a random link secret here; the private key goes straight into
+// IndexedDB as a non-extractable CryptoKey, and the public key and link
+// secret into the link's fragment, so the server never sees any of them. Waiting requests are polled while the page
 // is visible; status is read-only on the server. The page's DOM and state
 // live in window.goneRequestDom, list polling in window.goneRequestSync and
 // the link view in window.goneRequestCreated.
@@ -13,7 +13,7 @@
   if (!ctx || !window.goneRequestSync || !window.goneRequestCreated) return;
   const util = ctx.util;
   const i18n = ctx.i18n;
-  const v3 = ctx.v3;
+  const v4 = ctx.v4;
   const store = ctx.store;
   const api = ctx.api;
   const form = ctx.form;
@@ -55,8 +55,8 @@
     return ttl ? ttl.value : '';
   }
 
-  function replyLink(id, publicKey, fill) {
-    return `${location.origin}/reply/${id}#${v3.replyFragment(publicKey, fill)}`;
+  function replyLink(id, keys, fill) {
+    return `${location.origin}/reply/${id}#${v4.replyFragment(keys.publicKey, keys.linkSecret, fill)}`;
   }
 
   document.addEventListener('visibilitychange', function () {
@@ -80,11 +80,11 @@
 
   async function createRequest() {
     const label = byId('request-label').value.trim().slice(0, 80);
-    const keys = await v3.generateKeyPair();
+    const keys = await v4.generateKeys();
     const made = await api.create(selectedTTL());
     const entry = {
       id: made.id, label: label, createdAt: Date.now(), expiresAt: made.expiresAt.getTime(),
-      manageToken: made.manageToken, replyLink: replyLink(made.id, keys.publicKey, made.fillToken),
+      manageToken: made.manageToken, replyLink: replyLink(made.id, keys, made.fillToken),
       publicKey: keys.publicKey, privateKey: keys.privateKey, state: 'waiting'
     };
     await save(entry);

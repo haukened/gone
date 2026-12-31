@@ -352,7 +352,7 @@
 	"about.requests.heading": "Demander un secret",
 	"about.requests.li1": "Vous avez besoin d’un secret de quelqu’un ? {#link}Demander un secret{/link} crée un lien à lui envoyer. La personne saisit le secret sur cette page, et il vous revient.",
 	"about.requests.li2": "Votre navigateur crée une paire de clés. La clé privée est stockée dans ce navigateur sous une forme qu’aucune page web ne peut lire, la réponse ne peut donc être ouverte qu’ici, même après avoir fermé et rouvert le navigateur. La clé publique voyage dans le fragment du lien, qui n’atteint jamais le serveur.",
-	"about.requests.li3": "Son navigateur chiffre la réponse avec votre clé publique (ECDH P-256, puis AES-256-GCM). Le serveur ne stocke que du texte chiffré et ne peut pas le lire, et chaque demande n’accepte qu’une réponse.",
+	"about.requests.li3": "Son navigateur chiffre la réponse avec votre clé publique et un secret aléatoire contenu dans le lien, qui n’atteint jamais le serveur (ECDH P-384, puis AES-256-GCM). Le serveur ne stocke que du texte chiffré et ne peut pas le lire, et chaque demande n’accepte qu’une réponse.",
 	"about.requests.li4": "Le libellé de votre demande reste dans ce navigateur. Le serveur sait seulement combien de temps attendre.",
 	"about.requests.li5": "N’importe qui ayant le lien de demande peut envoyer l’unique réponse : ne l’envoyez donc qu’à la bonne personne. Si vous répondez à une demande, vérifiez qu’elle vient bien de qui vous attendez.",
 	"about.requests.li6": "Effacer les données de ce site, ou utiliser une fenêtre privée, vous fait perdre vos demandes. Faites-en une nouvelle si cela arrive.",

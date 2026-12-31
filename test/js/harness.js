@@ -28,7 +28,7 @@ const GONE_GLOBALS = ['goneUtil', 'goneCrypto', 'goneCryptoEncoding', 'goneCrypt
   'goneConsumeViewFinal', 'goneFileSelection', 'goneSizeMeter', 'goneUpload', 'goneResultPanel', 'goneIcons',
   'goneTheme', 'goneManageApi', 'goneManageView', 'goneWordlist', 'gonePassgen', 'gonePassphraseField',
   'goneSubmitDom', 'goneSubmitState', 'goneSubmitUi', 'goneSubmitRun', 'gonePreview', 'goneConsumeOpener',
-  'goneCryptoV3', 'goneRequestStore', 'goneRequestApi', 'goneRequestPoll', 'goneRequestList',
+  'goneCryptoV3', 'goneCryptoV4', 'goneCryptoReply', 'goneRequestStore', 'goneRequestApi', 'goneRequestPoll', 'goneRequestList',
   'goneRequestDetailView', 'goneSubmitTarget', 'goneQr', 'goneResultQr', 'goneI18n', 'goneLangPicker',
   'goneI18nPattern', 'goneI18nFormat', 'goneI18nRender', 'goneI18nNodes', 'goneI18nLocale', 'goneLangPickerMenu',
   'goneQrCodewords', 'goneQrGrid', 'goneQrPatterns', 'goneQrPenalty',

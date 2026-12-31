@@ -11,15 +11,6 @@ import (
 	"github.com/haukened/gone/v3/internal/domain"
 )
 
-// NewRequestKey returns a fresh ECDH P-256 key pair for a secret request
-// (docs/protocol.md §4.3). Its public key goes in the reply link; the private
-// key never leaves the requester.
-//
-// Returns the private key, or an error if the system RNG fails.
-func NewRequestKey() (*ecdh.PrivateKey, error) {
-	return ecdh.P256().GenerateKey(rand.Reader)
-}
-
 // SealV3 encrypts a reply to a requester's public key under protocol v3: a
 // fresh ephemeral P-256 key agrees a shared secret with pubR, HKDF-SHA-256
 // derives the AES-256-GCM key, and the ephemeral public key is prefixed to

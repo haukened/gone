@@ -81,7 +81,12 @@ func TestParseReplyVersion(t *testing.T) {
 		{"2", 0, ErrInvalidVersion},
 		{"03", 0, ErrInvalidVersion},
 		{"", 0, ErrInvalidVersion},
-		{"4", 0, ErrInvalidVersion},
+		{"4", 4, nil},
+		{"04", 0, ErrInvalidVersion},
+		{"5", 0, ErrInvalidVersion},
+		{"255", 0, ErrInvalidVersion},
+		{"259", 0, ErrInvalidVersion},
+		{"260", 0, ErrInvalidVersion},
 	}
 	for _, c := range cases {
 		got, err := ParseReplyVersion(c.in)
@@ -93,11 +98,18 @@ func TestParseReplyVersion(t *testing.T) {
 
 func TestValidateReplyProtocol(t *testing.T) {
 	good := EncodeB64URL(make([]byte, NonceSize))
-	if err := ValidateReplyProtocol(3, good); err != nil {
-		t.Fatalf("v3 ok: %v", err)
+	for _, v := range []uint8{ProtocolV3, ProtocolV4} {
+		if err := ValidateReplyProtocol(v, good); err != nil {
+			t.Fatalf("v%d ok: %v", v, err)
+		}
 	}
-	if err := ValidateReplyProtocol(1, good); !errors.Is(err, ErrInvalidVersion) {
-		t.Fatalf("v1: %v", err)
+	for _, v := range []uint8{0, 1, 2, 5} {
+		if err := ValidateReplyProtocol(v, good); !errors.Is(err, ErrInvalidVersion) {
+			t.Fatalf("v%d: %v", v, err)
+		}
+	}
+	if Supported(ProtocolV3) || Supported(ProtocolV4) {
+		t.Fatal("reply versions must not be accepted for secrets")
 	}
 	if err := ValidateReplyProtocol(3, "short"); !errors.Is(err, ErrInvalidNonce) {
 		t.Fatalf("bad nonce: %v", err)

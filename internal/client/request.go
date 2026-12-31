@@ -119,20 +119,21 @@ func (c *Client) RequestOpen(ctx context.Context, id domain.SecretID, fill domai
 	return st.ExpiresAt, nil
 }
 
-// Fill sends the one reply to a request: a protocol v3 ciphertext.
+// Fill sends the one reply to a request.
 //
 // Parameters:
 //   - ctx: request context.
 //   - id: request ID.
 //   - fill: fill token from the reply link.
+//   - version: protocol version of the reply link.
 //   - nonce: 12-byte nonce.
 //   - body: pubE || ciphertext || tag.
 //
 // Returns the reply's expiry, or ErrNotFound when the request is no longer
 // open, or another client error.
-func (c *Client) Fill(ctx context.Context, id domain.SecretID, fill domain.FillToken, nonce, body []byte) (time.Time, error) {
+func (c *Client) Fill(ctx context.Context, id domain.SecretID, fill domain.FillToken, version uint8, nonce, body []byte) (time.Time, error) {
 	hdr := http.Header{}
-	hdr.Set(headerVersion, strconv.Itoa(int(domain.ProtocolV3)))
+	hdr.Set(headerVersion, strconv.Itoa(int(version)))
 	hdr.Set(headerNonce, domain.EncodeB64URL(nonce))
 	hdr.Set(headerFill, fill.String())
 	resp, err := c.do(ctx, http.MethodPut, requestPath+id.String()+"/reply", hdr, body)
@@ -176,14 +177,15 @@ func (c *Client) RequestStatus(ctx context.Context, id domain.SecretID, token do
 // Parameters:
 //   - ctx: request context.
 //   - id: request ID.
+//   - version: protocol version of the requester's own reply link.
 //   - token: the request's manage token.
 //
 // Returns the claimed reply, or ErrNotFound, ErrVersionMismatch,
 // ErrIntegrity, ErrProtocol, ErrTooLarge, or a network error.
-func (c *Client) ClaimReply(ctx context.Context, id domain.SecretID, token domain.ManageToken) (Claimed, error) {
+func (c *Client) ClaimReply(ctx context.Context, id domain.SecretID, version uint8, token domain.ManageToken) (Claimed, error) {
 	hdr := http.Header{}
 	hdr.Set(headerManage, token.String())
-	return c.claim(ctx, requestPath+id.String()+"/reply", hdr, domain.ProtocolV3, domain.ValidateReplyProtocol)
+	return c.claim(ctx, requestPath+id.String()+"/reply", hdr, version, domain.ValidateReplyProtocol)
 }
 
 // AckReply confirms the reply was opened, deleting it. A 404 means it is
